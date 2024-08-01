@@ -1,0 +1,32 @@
+﻿namespace SupportApi.Models.DTO
+{
+    public class DtoTicket
+    {
+        public int Id { get; set; } = 0;
+        public int CreatedUser { get; set; } = 0;
+        public int CategoryID { get; set; } = 0;
+        public string Description { get; set; } = string.Empty;
+        public int StatusId { get; set; } = 0;
+        public DateTime CreatedAt { get; set; } = DateTime.MinValue;
+        public DateTime UpdatedAt { get; set; } = DateTime.MinValue;
+        public List<TicketAttachments> Attachments { get; set; } = new List<TicketAttachments>();
+    }
+
+    public class TicketAttachments
+    {
+        public int Id { get; set; } = 0;
+        public int TicketID { get; set; } = 0;
+        public string FileName { get; set; } = string.Empty;
+        public string ContentType { get; set; } = string.Empty;
+        public byte[] FileData { get; set; } = new byte[0];
+        public DateTime CreatedAt { get; set; } = DateTime.MinValue;
+    }
+    public class ProcessTicket
+    {
+        public int TicketId { get; set; } = 0;
+        public int StatusId { get; set; } = 0;
+        public string Coment { get; set; } = string.Empty;
+        public DateTime ProcessedAt { get; set; } = DateTime.MinValue;
+        public int ProcessedBy { get; set; } = 0;
+    }
+}

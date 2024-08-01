@@ -1,0 +1,12 @@
+﻿
+
+using Microsoft.AspNetCore.Mvc;
+using SupportApi.Models.DTO;
+
+namespace SupportApi.Services.EmailService
+{
+    public interface IEmailService
+    {
+        Task<ActionResult<object>> SendEmail(DtoEmail request);
+    }
+}
