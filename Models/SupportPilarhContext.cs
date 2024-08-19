@@ -23,6 +23,8 @@ public partial class SupportPilarhContext : DbContext
 
     public virtual DbSet<FunctionCategory> FunctionCategories { get; set; }
 
+    public virtual DbSet<PriorityLevel> PriorityLevels { get; set; }
+
     public virtual DbSet<Role> Roles { get; set; }
 
     public virtual DbSet<Setting> Settings { get; set; }
@@ -45,7 +47,7 @@ public partial class SupportPilarhContext : DbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 #warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseSqlServer("Server=192.168.1.231;Database=SupportPilarh; User=sa;Password=Pilarh-01; Trust Server Certificate=true");
+        => optionsBuilder.UseSqlServer("Server=192.168.1.231; Database=SupportPilarh; User=sa; Password=Pilarh-01; Trust Server Certificate=true");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -99,26 +101,27 @@ public partial class SupportPilarhContext : DbContext
             entity.Property(e => e.CreatedAt)
                 .HasColumnType("datetime")
                 .HasColumnName("createdAt");
-            entity.Property(e => e.CreatedUser).HasColumnName("createdUser");
+            entity.Property(e => e.CreatedUser)
+                .HasMaxLength(120)
+                .HasColumnName("createdUser");
             entity.Property(e => e.IsDelegate).HasColumnName("isDelegate");
             entity.Property(e => e.ParentId).HasColumnName("parentId");
+            entity.Property(e => e.PriorityId).HasColumnName("priorityId");
             entity.Property(e => e.State).HasColumnName("state");
             entity.Property(e => e.UpdatedAt)
                 .HasColumnType("datetime")
                 .HasColumnName("updatedAt");
-            entity.Property(e => e.UpdatedUser).HasColumnName("updatedUser");
-
-            entity.HasOne(d => d.CreatedUserNavigation).WithMany(p => p.CategoryCreatedUserNavigations)
-                .HasForeignKey(d => d.CreatedUser)
-                .HasConstraintName("FK_categories_users");
+            entity.Property(e => e.UpdatedUser)
+                .HasMaxLength(120)
+                .HasColumnName("updatedUser");
 
             entity.HasOne(d => d.Parent).WithMany(p => p.InverseParent)
                 .HasForeignKey(d => d.ParentId)
                 .HasConstraintName("FK_categories_categories");
 
-            entity.HasOne(d => d.UpdatedUserNavigation).WithMany(p => p.CategoryUpdatedUserNavigations)
-                .HasForeignKey(d => d.UpdatedUser)
-                .HasConstraintName("FK_categories_users_upd");
+            entity.HasOne(d => d.Priority).WithMany(p => p.Categories)
+                .HasForeignKey(d => d.PriorityId)
+                .HasConstraintName("FK_categories_priorityLevel");
         });
 
         modelBuilder.Entity<Function>(entity =>
@@ -132,7 +135,9 @@ public partial class SupportPilarhContext : DbContext
             entity.Property(e => e.CreatedAt)
                 .HasColumnType("datetime")
                 .HasColumnName("createdAt");
-            entity.Property(e => e.CreatedUser).HasColumnName("createdUser");
+            entity.Property(e => e.CreatedUser)
+                .HasMaxLength(120)
+                .HasColumnName("createdUser");
             entity.Property(e => e.FunctionName)
                 .HasMaxLength(120)
                 .HasColumnName("functionName");
@@ -141,19 +146,13 @@ public partial class SupportPilarhContext : DbContext
             entity.Property(e => e.UpdatedAt)
                 .HasColumnType("datetime")
                 .HasColumnName("updatedAt");
-            entity.Property(e => e.UpdatedUser).HasColumnName("updatedUser");
-
-            entity.HasOne(d => d.CreatedUserNavigation).WithMany(p => p.FunctionCreatedUserNavigations)
-                .HasForeignKey(d => d.CreatedUser)
-                .HasConstraintName("FK_functions_users");
+            entity.Property(e => e.UpdatedUser)
+                .HasMaxLength(120)
+                .HasColumnName("updatedUser");
 
             entity.HasOne(d => d.Parent).WithMany(p => p.InverseParent)
                 .HasForeignKey(d => d.ParentId)
                 .HasConstraintName("FK_functions_functions");
-
-            entity.HasOne(d => d.UpdatedUserNavigation).WithMany(p => p.FunctionUpdatedUserNavigations)
-                .HasForeignKey(d => d.UpdatedUser)
-                .HasConstraintName("FK_functions_users_upd");
         });
 
         modelBuilder.Entity<FunctionCategory>(entity =>
@@ -165,29 +164,44 @@ public partial class SupportPilarhContext : DbContext
             entity.Property(e => e.CreatedAt)
                 .HasColumnType("datetime")
                 .HasColumnName("createdAt");
-            entity.Property(e => e.CreatedUser).HasColumnName("createdUser");
+            entity.Property(e => e.CreatedUser)
+                .HasMaxLength(120)
+                .HasColumnName("createdUser");
             entity.Property(e => e.FunctionId).HasColumnName("functionID");
             entity.Property(e => e.State).HasColumnName("state");
             entity.Property(e => e.UpdatedAt)
                 .HasColumnType("datetime")
                 .HasColumnName("updatedAt");
-            entity.Property(e => e.UpdatedUser).HasColumnName("updatedUser");
+            entity.Property(e => e.UpdatedUser)
+                .HasMaxLength(120)
+                .HasColumnName("updatedUser");
 
             entity.HasOne(d => d.Category).WithMany(p => p.FunctionCategories)
                 .HasForeignKey(d => d.CategoryId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_functionCategories_categories");
-
-            entity.HasOne(d => d.CreatedUserNavigation).WithMany(p => p.FunctionCategoryCreatedUserNavigations)
-                .HasForeignKey(d => d.CreatedUser)
-                .HasConstraintName("FK_functionCategories_users");
 
             entity.HasOne(d => d.Function).WithMany(p => p.FunctionCategories)
                 .HasForeignKey(d => d.FunctionId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_functionCategories_functions");
+        });
 
-            entity.HasOne(d => d.UpdatedUserNavigation).WithMany(p => p.FunctionCategoryUpdatedUserNavigations)
-                .HasForeignKey(d => d.UpdatedUser)
-                .HasConstraintName("FK_functionCategories_users_upd");
+        modelBuilder.Entity<PriorityLevel>(entity =>
+        {
+            entity.ToTable("priorityLevel", "support", tb => tb.HasComment("priority level for categories"));
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("createdAt");
+            entity.Property(e => e.CreatedUser)
+                .HasMaxLength(120)
+                .HasColumnName("createdUser");
+            entity.Property(e => e.PriorityName)
+                .HasMaxLength(150)
+                .HasColumnName("priorityName");
+            entity.Property(e => e.State).HasColumnName("state");
         });
 
         modelBuilder.Entity<Role>(entity =>
@@ -268,20 +282,18 @@ public partial class SupportPilarhContext : DbContext
             entity.Property(e => e.CreatedAt)
                 .HasColumnType("datetime")
                 .HasColumnName("createdAt");
-            entity.Property(e => e.CreatedUser).HasColumnName("createdUser");
+            entity.Property(e => e.CreatedUser)
+                .HasMaxLength(120)
+                .HasColumnName("createdUser");
             entity.Property(e => e.State).HasColumnName("state");
             entity.Property(e => e.TicketId).HasColumnName("ticketID");
             entity.Property(e => e.UserId).HasColumnName("userID");
-
-            entity.HasOne(d => d.CreatedUserNavigation).WithMany(p => p.TicketAssigmentCreatedUserNavigations)
-                .HasForeignKey(d => d.CreatedUser)
-                .HasConstraintName("FK_ticketAssigments_users_created");
 
             entity.HasOne(d => d.Ticket).WithMany(p => p.TicketAssigments)
                 .HasForeignKey(d => d.TicketId)
                 .HasConstraintName("FK_ticketAssigments_tickets");
 
-            entity.HasOne(d => d.User).WithMany(p => p.TicketAssigmentUsers)
+            entity.HasOne(d => d.User).WithMany(p => p.TicketAssigments)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("FK_ticketAssigments_users");
         });
@@ -322,6 +334,7 @@ public partial class SupportPilarhContext : DbContext
                 .HasMaxLength(500)
                 .HasColumnName("coment");
             entity.Property(e => e.ProcessedAt).HasColumnType("datetime");
+            entity.Property(e => e.ProcessedBy).HasMaxLength(120);
             entity.Property(e => e.TicketId).HasColumnName("ticketId");
 
             entity.HasOne(d => d.NewStatus).WithMany(p => p.TicketStatusHistoryNewStatuses)
@@ -332,11 +345,6 @@ public partial class SupportPilarhContext : DbContext
             entity.HasOne(d => d.PreviousStatus).WithMany(p => p.TicketStatusHistoryPreviousStatuses)
                 .HasForeignKey(d => d.PreviousStatusId)
                 .HasConstraintName("FK_ticketStatusHistory_statusPrev");
-
-            entity.HasOne(d => d.ProcessedByNavigation).WithMany(p => p.TicketStatusHistories)
-                .HasForeignKey(d => d.ProcessedBy)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_ticketStatusHistory_users");
 
             entity.HasOne(d => d.Ticket).WithMany(p => p.TicketStatusHistories)
                 .HasForeignKey(d => d.TicketId)
@@ -393,20 +401,18 @@ public partial class SupportPilarhContext : DbContext
             entity.Property(e => e.CreatedAt)
                 .HasColumnType("datetime")
                 .HasColumnName("createdAt");
-            entity.Property(e => e.CreatedUser).HasColumnName("createdUser");
+            entity.Property(e => e.CreatedUser)
+                .HasMaxLength(120)
+                .HasColumnName("createdUser");
             entity.Property(e => e.FunctionId).HasColumnName("functionID");
             entity.Property(e => e.State).HasColumnName("state");
             entity.Property(e => e.UserId).HasColumnName("userID");
-
-            entity.HasOne(d => d.CreatedUserNavigation).WithMany(p => p.UserFunctionCreatedUserNavigations)
-                .HasForeignKey(d => d.CreatedUser)
-                .HasConstraintName("FK_userFunctions_users_created");
 
             entity.HasOne(d => d.Function).WithMany(p => p.UserFunctions)
                 .HasForeignKey(d => d.FunctionId)
                 .HasConstraintName("FK_userFunctions_functions");
 
-            entity.HasOne(d => d.User).WithMany(p => p.UserFunctionUsers)
+            entity.HasOne(d => d.User).WithMany(p => p.UserFunctions)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("FK_userFunctions_users");
         });

@@ -1,8 +1,7 @@
-﻿using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Newtonsoft.Json.Linq;
+using Microsoft.JSInterop;
 using SupportApi.Models;
 using SupportApi.Models.DTO;
 using SupportApi.Services.EmailService;
@@ -315,6 +314,10 @@ namespace SupportApi.Services.ServicesProcess.Users
                            from ur in userRolesGroup.DefaultIfEmpty()
                            join r in _context.Roles on ur.RoleId equals r.Id into rolesGroup
                            from r in rolesGroup.DefaultIfEmpty()
+                           join cu in _context.Users on ur.CreatedUser equals cu.Id into createdUserGroup
+                           from cu in createdUserGroup.DefaultIfEmpty()
+                           join uu in _context.Users on ur.UpdatedUser equals uu.Id into updatedUserGroup
+                           from uu in updatedUserGroup.DefaultIfEmpty()
                            select new
                            {
                                us.Id,
@@ -327,6 +330,18 @@ namespace SupportApi.Services.ServicesProcess.Users
                                us.State,
                                us.CreatedAt,
                                us.CreatedUser,
+                               us.UpdatedUser,
+                               us.UpdatedAt,
+                               // Campos de UserRoles
+                               UserRoleId = ur.Id,
+                               ur.UserId,
+                               ur.RoleId,
+                               UserRoleState = ur.State,
+                               UserRoleCreatedAt = ur.CreatedAt,
+                               UserRoleCreatedUser = cu.Email,
+                               UserRoleUpdatedUser = uu.Email,
+                               UserRoleUpdatedAt = ur.UpdatedAt,
+                               StatusRole = ur.State,
                                RoleName = r.RolName
                            };
                 if (userId.HasValue)
@@ -358,7 +373,18 @@ namespace SupportApi.Services.ServicesProcess.Users
                         g.Key.State,
                         g.Key.CreatedAt,
                         g.Key.CreatedUser,
-                        Roles = g.Where(x => x.RoleName != null).Select(x => x.RoleName).ToList(),
+                        UserRoles = g.Where(x => x.UserRoleId != null).Select(x => new
+                        {
+                            x.RoleName,
+                            x.UserRoleId,
+                            x.UserId,
+                            x.RoleId,
+                            x.StatusRole,
+                            x.UserRoleCreatedAt,
+                            x.UserRoleCreatedUser,
+                            x.UserRoleUpdatedAt,
+                            x.UserRoleUpdatedUser,
+                        }).ToList()
                     }).ToListAsync();
 
                 return groupedList;
@@ -369,8 +395,6 @@ namespace SupportApi.Services.ServicesProcess.Users
                 Console.WriteLine(ex.Message);
                 throw;
             }
-
-
         }
         public async Task<ActionResult<object>> UpdateUser(DtoUser request)
         {
@@ -590,6 +614,12 @@ namespace SupportApi.Services.ServicesProcess.Users
                     return jsonReturn;
                 }
             });
+        }
+        public async Task<IEnumerable<dynamic>> GetRoles()
+        {
+            var list = await _context.Roles
+                .OrderBy(c=> c.RolName).ToListAsync();
+            return list;
         }
     }
 }

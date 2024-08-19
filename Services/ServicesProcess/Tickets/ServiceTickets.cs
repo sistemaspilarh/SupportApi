@@ -49,7 +49,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                     TicketId = ticket.Id,
                     NewStatusId = request.StatusId,
                     ProcessedAt = DateTime.Now,
-                    ProcessedBy = request.CreatedUser
+                    ProcessedBy = request.ProcessedBy
                 };
                 _context.TicketStatusHistories.Add(ticketHistory);
 

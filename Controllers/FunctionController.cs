@@ -48,9 +48,9 @@ namespace SupportApi.Controllers
             }
         }
         [HttpGet("GetFunctionList")]
-        public async Task<IActionResult> GetUserList([FromQuery] int? functionId = null)
+        public async Task<IActionResult> GetFunctionList()
         {
-            var users = await _serviceFunctions.GetFunctionList(functionId);
+            var users = await _serviceFunctions.GetFunctionList();
             return Ok(users);
         }
         [HttpPost("CreateFunctionCategory")]
@@ -90,7 +90,7 @@ namespace SupportApi.Controllers
             }
         }
         [HttpGet("GetFunctionCategory")]
-        public async Task<IActionResult> GetFunctionCategory([FromQuery] int? id = null)
+        public async Task<IActionResult> GetFunctionCategory([FromQuery] int id)
         {
             var users = await _serviceFunctions.GetFunctionCategory(id);
             return Ok(users);

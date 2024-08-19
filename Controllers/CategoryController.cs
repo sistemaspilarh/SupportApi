@@ -29,7 +29,6 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
-
         [HttpPut("UpdateCategory")]
         public async Task<ActionResult<object>> UpdateCategory([FromBody] DtoCategory request)
         {
@@ -49,10 +48,16 @@ namespace SupportApi.Controllers
             }
         }
         [HttpGet("GetCategoryList")]
-        public async Task<IActionResult> GetCategoryList([FromQuery] int? categoryId = null)
+        public async Task<IActionResult> GetCategoryList()
         {
-            var categories = await _serviceCategory.GetCategoryList(categoryId);
+            var categories = await _serviceCategory.GetCategoryList();
             return Ok(categories);
+        }
+        [HttpGet("GetPriorityLevel")]
+        public async Task<IActionResult> GetPriorityLevel()
+        {
+            var priorityLevel = await _serviceCategory.GetPriorityLevel();
+            return Ok(priorityLevel);   
         }
 
     }

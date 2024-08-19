@@ -7,9 +7,9 @@ namespace SupportApi.Services.ServicesProcess.Functions
     {
         Task<ActionResult<object>> CreateFunction(DtoFunction request);
         Task<ActionResult<object>> UpdateFunction(DtoFunction request);
-        Task<IEnumerable<dynamic>> GetFunctionList(int? functionId = null);
+        Task<dynamic> GetFunctionList();
         Task<ActionResult<object>> CreateFunctionCategory(DtoFunctionCategory request);
         Task<ActionResult<object>> UpdateFunctionCategory(DtoFunctionCategory request);
-        Task<IEnumerable<dynamic>> GetFunctionCategory(int? id = null);
+        Task<IEnumerable<dynamic>> GetFunctionCategory(int id);
     }
 }

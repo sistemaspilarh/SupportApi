@@ -15,15 +15,13 @@ public partial class TicketStatusHistory
 
     public int NewStatusId { get; set; }
 
-    public int ProcessedBy { get; set; }
+    public string ProcessedBy { get; set; } = null!;
 
     public DateTime? ProcessedAt { get; set; }
 
     public virtual Status NewStatus { get; set; } = null!;
 
     public virtual Status? PreviousStatus { get; set; }
-
-    public virtual User ProcessedByNavigation { get; set; } = null!;
 
     public virtual Ticket Ticket { get; set; } = null!;
 }

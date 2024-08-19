@@ -37,29 +37,11 @@ public partial class User
 
     public virtual ICollection<Branch> BranchUpdatedUserNavigations { get; set; } = new List<Branch>();
 
-    public virtual ICollection<Category> CategoryCreatedUserNavigations { get; set; } = new List<Category>();
-
-    public virtual ICollection<Category> CategoryUpdatedUserNavigations { get; set; } = new List<Category>();
-
-    public virtual ICollection<FunctionCategory> FunctionCategoryCreatedUserNavigations { get; set; } = new List<FunctionCategory>();
-
-    public virtual ICollection<FunctionCategory> FunctionCategoryUpdatedUserNavigations { get; set; } = new List<FunctionCategory>();
-
-    public virtual ICollection<Function> FunctionCreatedUserNavigations { get; set; } = new List<Function>();
-
-    public virtual ICollection<Function> FunctionUpdatedUserNavigations { get; set; } = new List<Function>();
-
-    public virtual ICollection<TicketAssigment> TicketAssigmentCreatedUserNavigations { get; set; } = new List<TicketAssigment>();
-
-    public virtual ICollection<TicketAssigment> TicketAssigmentUsers { get; set; } = new List<TicketAssigment>();
-
-    public virtual ICollection<TicketStatusHistory> TicketStatusHistories { get; set; } = new List<TicketStatusHistory>();
+    public virtual ICollection<TicketAssigment> TicketAssigments { get; set; } = new List<TicketAssigment>();
 
     public virtual ICollection<Ticket> Tickets { get; set; } = new List<Ticket>();
 
-    public virtual ICollection<UserFunction> UserFunctionCreatedUserNavigations { get; set; } = new List<UserFunction>();
-
-    public virtual ICollection<UserFunction> UserFunctionUsers { get; set; } = new List<UserFunction>();
+    public virtual ICollection<UserFunction> UserFunctions { get; set; } = new List<UserFunction>();
 
     public virtual ICollection<UserRole> UserRoleCreatedUserNavigations { get; set; } = new List<UserRole>();
 

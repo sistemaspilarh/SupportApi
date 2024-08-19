@@ -7,9 +7,9 @@
         public int CategoryId { get; set; } = 0;
         public bool State {  get; set; } = true;
         public DateTime CreatedAt { get; set; } = DateTime.MinValue;
-        public int CreatedUser {  get; set; } = 0;
+        public string CreatedUser {  get; set; } = string.Empty;
         public DateTime UpdatedAt { get; set; } = DateTime.MinValue;
-        public int UpdateUser { get; set; } = 0;
+        public string UpdateUser { get; set; } = string.Empty;
 
     }
 }

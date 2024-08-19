@@ -15,5 +15,6 @@ namespace SupportApi.Services.ServicesProcess.Users
         Task<ActionResult<object>> UpdateUser(DtoUser request);
         Task<ActionResult<object>> ResetUserPass(DtoResetPass request);
         Task<ActionResult<object>> ValidateToken(string token);
+        Task<IEnumerable<dynamic>> GetRoles();
     }
 }

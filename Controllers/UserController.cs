@@ -110,6 +110,24 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
+        [HttpPut("UpdateUserRoles")]
+        public async Task<ActionResult<object>> UpdateUserRoles([FromBody] DtoUserRoles request)
+        {
+            try
+            {
+                return await _serviceProcessUsers.UpdateUserRoles(request);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
         [HttpPost("AddUserRoles")]
         public async Task<ActionResult<object>> AddUserRoles([FromBody] DtoUserRoles request)
         {
@@ -135,7 +153,7 @@ namespace SupportApi.Controllers
             {
                 return await _serviceProcessUsers.ValidateToken(token);
             }
-            catch (Exception ex )
+            catch (Exception ex)
             {
                 var errorResponse = new
                 {
@@ -145,6 +163,12 @@ namespace SupportApi.Controllers
                 var jsonError = JsonConvert.SerializeObject(errorResponse);
                 return BadRequest(jsonError);
             }
+        }
+        [HttpGet("GetRoles")]
+        public async Task<IActionResult> GetRoles()
+        {
+            var roles = await _serviceProcessUsers.GetRoles();
+            return Ok(roles);
         }
     }
 }

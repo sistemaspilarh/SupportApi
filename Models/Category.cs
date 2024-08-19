@@ -17,15 +17,15 @@ public partial class Category
 
     public bool? State { get; set; }
 
+    public int? PriorityId { get; set; }
+
     public DateTime? CreatedAt { get; set; }
 
-    public int? CreatedUser { get; set; }
+    public string? CreatedUser { get; set; }
 
     public DateTime? UpdatedAt { get; set; }
 
-    public int? UpdatedUser { get; set; }
-
-    public virtual User? CreatedUserNavigation { get; set; }
+    public string? UpdatedUser { get; set; }
 
     public virtual ICollection<FunctionCategory> FunctionCategories { get; set; } = new List<FunctionCategory>();
 
@@ -33,7 +33,7 @@ public partial class Category
 
     public virtual Category? Parent { get; set; }
 
-    public virtual ICollection<Ticket> Tickets { get; set; } = new List<Ticket>();
+    public virtual PriorityLevel? Priority { get; set; }
 
-    public virtual User? UpdatedUserNavigation { get; set; }
+    public virtual ICollection<Ticket> Tickets { get; set; } = new List<Ticket>();
 }

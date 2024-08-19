@@ -15,9 +15,7 @@ public partial class TicketAssigment
 
     public DateTime? CreatedAt { get; set; }
 
-    public int? CreatedUser { get; set; }
-
-    public virtual User? CreatedUserNavigation { get; set; }
+    public string? CreatedUser { get; set; }
 
     public virtual Ticket? Ticket { get; set; }
 

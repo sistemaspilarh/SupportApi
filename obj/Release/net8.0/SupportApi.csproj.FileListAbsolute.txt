@@ -155,3 +155,4 @@ C:\Sources\repos\SupportApi\obj\Release\net8.0\refint\SupportApi.dll
 C:\Sources\repos\SupportApi\obj\Release\net8.0\SupportApi.pdb
 C:\Sources\repos\SupportApi\obj\Release\net8.0\SupportApi.genruntimeconfig.cache
 C:\Sources\repos\SupportApi\obj\Release\net8.0\ref\SupportApi.dll
+C:\Sources\repos\SupportApi\obj\Release\net8.0\SupportApi.sourcelink.json

@@ -87,28 +87,30 @@ namespace SupportApi.Services.ServicesProcess.Functions
                 return jsonReturn;
             }
         }
-        public async Task<IEnumerable<dynamic>> GetFunctionList(int? functionId = null)
+        public async Task<dynamic> GetFunctionList()
         {
             try
             {
-                if (functionId.HasValue)
+                var functions = await _context.Functions.ToListAsync();
+
+                // Filtrar categorías padres (las que no tienen ParentId)
+                var parentFunctions = functions
+                    .Where(c => c.ParentId == null)
+                    .OrderBy(c => c.FunctionName)
+                    .ToList();
+
+                // Filtrar hijas (las que tienen ParentId)
+                var childFunctions = functions
+                    .Where(c => c.ParentId != null)
+                    .OrderBy(c => c.FunctionName)
+                    .ToList();
+
+                // Retornar las dos listas como un objeto dinámico
+                return new
                 {
-                    var singleFunction = await _context.Functions
-                        .Where(c => c.Id == functionId)
-                        .Include(c => c.InverseParent)
-                        .ThenInclude(sub => sub.InverseParent)
-                        .FirstOrDefaultAsync();
-                    return singleFunction != null ? [singleFunction] : new List<Function>();
-                }
-                else
-                {
-                    var list = await _context.Functions
-                        .Where(c => c.ParentId == null)
-                        .Include(c => c.InverseParent)
-                        .ThenInclude(sub => sub.InverseParent)
-                        .ToListAsync();
-                    return list;
-                }
+                    Parents = parentFunctions,
+                    Children = childFunctions
+                };
             }
             catch (Exception ex)
             {
@@ -192,27 +194,18 @@ namespace SupportApi.Services.ServicesProcess.Functions
                 return jsonReturn;
             }
         }
-        public async Task<IEnumerable<dynamic>> GetFunctionCategory(int? id = null)
+        public async Task<IEnumerable<dynamic>> GetFunctionCategory(int id)
         {
             try
             {
-                if (id.HasValue)
-                {
-                    var list = await _context.FunctionCategories
-                        .Where(c => c.Id == id)
-                        .Include(c => c.Function)
-                        .Include(c => c.Category)
-                        .ToListAsync();
-                    return list;
-                }
-                else
-                {
-                    var list = await _context.FunctionCategories
-                        .Include(c => c.Function)
-                        .Include(c => c.Category)
-                        .ToListAsync();
-                    return list;
-                }
+                var list = await _context.FunctionCategories
+                    .Where(c => c.FunctionId == id)
+                    .Include(c => c.Function)
+                        .ThenInclude(f => f.Parent)
+                    .Include(c => c.Category)
+                        .ThenInclude(f => f.Parent)
+                    .ToListAsync();
+                return list;
             }
             catch (Exception ex)
             {

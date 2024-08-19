@@ -10,9 +10,10 @@ namespace SupportApi.Models.DTO
         public string Coments { get; set; } = string.Empty;
         public bool IsDelegate { get; set; } = true;
         public bool State { get; set; } = true;
+        public int? PriorityId { get; set; } = 0;
         public DateTime CreatedAt { get; set; } = DateTime.MinValue;
-        public int? CreatedUser { get; set; } = null;
+        public string CreatedUser { get; set; } = string.Empty;
         public DateTime UpdatedAt { get; set; } = DateTime.MinValue;
-        public int? UpdatedUser { get; set; } = null;
+        public string UpdatedUser { get; set; } = string.Empty;
     }
 }

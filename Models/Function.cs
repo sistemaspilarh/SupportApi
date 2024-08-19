@@ -17,21 +17,17 @@ public partial class Function
 
     public DateTime? CreatedAt { get; set; }
 
-    public int? CreatedUser { get; set; }
+    public string? CreatedUser { get; set; }
 
     public DateTime? UpdatedAt { get; set; }
 
-    public int? UpdatedUser { get; set; }
-
-    public virtual User? CreatedUserNavigation { get; set; }
+    public string? UpdatedUser { get; set; }
 
     public virtual ICollection<FunctionCategory> FunctionCategories { get; set; } = new List<FunctionCategory>();
 
     public virtual ICollection<Function> InverseParent { get; set; } = new List<Function>();
 
     public virtual Function? Parent { get; set; }
-
-    public virtual User? UpdatedUserNavigation { get; set; }
 
     public virtual ICollection<UserFunction> UserFunctions { get; set; } = new List<UserFunction>();
 }

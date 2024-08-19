@@ -9,6 +9,7 @@
         public int StatusId { get; set; } = 0;
         public DateTime CreatedAt { get; set; } = DateTime.MinValue;
         public DateTime UpdatedAt { get; set; } = DateTime.MinValue;
+        public string ProcessedBy { get; set; } = string.Empty;
         public List<TicketAttachments> Attachments { get; set; } = new List<TicketAttachments>();
     }
 
@@ -27,6 +28,6 @@
         public int StatusId { get; set; } = 0;
         public string Coment { get; set; } = string.Empty;
         public DateTime ProcessedAt { get; set; } = DateTime.MinValue;
-        public int ProcessedBy { get; set; } = 0;
+        public string ProcessedBy { get; set; } = string.Empty;
     }
 }
