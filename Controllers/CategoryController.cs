@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using SupportApi.Models.DTO;
 using SupportApi.Services.ServicesProcess.Categories;
@@ -7,6 +8,7 @@ namespace SupportApi.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class CategoryController(IServiceCategory serviceCategory) : ControllerBase
     {
         private readonly IServiceCategory _serviceCategory = serviceCategory;

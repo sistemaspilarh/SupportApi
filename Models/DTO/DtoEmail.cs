@@ -5,5 +5,12 @@
         public string To { get; set; } = string.Empty;
         public string Subject { get; set; } = string.Empty;
         public string Body { get; set; } = string.Empty;
+        public List<EmailAttachment> Attachments { get; set; } = new List<EmailAttachment>();
+    }
+    public class EmailAttachment
+    {
+        public string FileName { get; set; } = string.Empty;
+        public byte[] FileData { get; set; } = [];
+        public string ContentType { get; set; } = string.Empty;
     }
 }

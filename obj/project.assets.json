@@ -1757,6 +1757,15 @@
             "rid": "win"
           }
         }
+      },
+      "SMSApi/1.0.0": {
+        "type": "project",
+        "compile": {
+          "bin/placeholder/SMSApi.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/SMSApi.dll": {}
+        }
       }
     }
   },
@@ -4764,6 +4773,11 @@
         "system.windows.extensions.nuspec",
         "useSharedDesignerContext.txt"
       ]
+    },
+    "SMSApi/1.0.0": {
+      "type": "project",
+      "path": "../SmsTigo/sdk/SMSApi/SMSApi.csproj",
+      "msbuildProject": "../SmsTigo/sdk/SMSApi/SMSApi.csproj"
     }
   },
   "projectFileDependencyGroups": {
@@ -4774,6 +4788,7 @@
       "Microsoft.EntityFrameworkCore.SqlServer >= 8.0.7",
       "Microsoft.EntityFrameworkCore.Tools >= 8.0.7",
       "Newtonsoft.Json >= 13.0.3",
+      "SMSApi >= 1.0.0",
       "Swashbuckle.AspNetCore >= 6.4.0",
       "System.IdentityModel.Tokens.Jwt >= 7.6.3",
       "System.ServiceModel.Duplex >= 6.0.0"
@@ -4811,7 +4826,11 @@
       "frameworks": {
         "net8.0": {
           "targetAlias": "net8.0",
-          "projectReferences": {}
+          "projectReferences": {
+            "C:\\Sources\\repos\\SmsTigo\\sdk\\SMSApi\\SMSApi.csproj": {
+              "projectPath": "C:\\Sources\\repos\\SmsTigo\\sdk\\SMSApi\\SMSApi.csproj"
+            }
+          }
         }
       },
       "warningProperties": {

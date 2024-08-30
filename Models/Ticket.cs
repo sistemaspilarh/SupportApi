@@ -27,5 +27,7 @@ public partial class Ticket
 
     public virtual ICollection<TicketAssigment> TicketAssigments { get; set; } = new List<TicketAssigment>();
 
+    public virtual ICollection<TicketAttachment> TicketAttachments { get; set; } = new List<TicketAttachment>();
+
     public virtual ICollection<TicketStatusHistory> TicketStatusHistories { get; set; } = new List<TicketStatusHistory>();
 }

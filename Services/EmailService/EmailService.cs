@@ -46,5 +46,50 @@ namespace SupportApi.Services.EmailService
                 return jsonReturn;
             }
         }
+        public async Task<ActionResult<object>> SendEmailAttachments(DtoEmail request)
+        {
+            object jsonReturn;
+            try
+            {
+                var email = new MimeMessage();
+                email.From.Add(MailboxAddress.Parse(_config.GetSection("EmailUsername").Value));
+                email.To.Add(MailboxAddress.Parse(request.To));
+                email.Subject = request.Subject;
+
+                var bodyBuilder = new BodyBuilder
+                {
+                    HtmlBody = request.Body
+                };
+
+                // Adjuntar archivos si existen
+                if (request.Attachments != null)
+                {
+                    foreach (var attachment in request.Attachments)
+                    {
+                        bodyBuilder.Attachments.Add(attachment.FileName, attachment.FileData, ContentType.Parse(attachment.ContentType));
+                    }
+                }
+
+                email.Body = bodyBuilder.ToMessageBody();
+
+                using var smtp = new SmtpClient();
+                await smtp.ConnectAsync(_config.GetSection("EmailHost").Value, 26, SecureSocketOptions.StartTls);
+                await smtp.AuthenticateAsync(_config.GetSection("EmailUsername").Value, _config.GetSection("EmailPassword").Value);
+                await smtp.SendAsync(email);
+                await smtp.DisconnectAsync(true);
+
+                jsonReturn = new { message = "Se envió con éxito", code = 200 };
+                return jsonReturn;
+            }
+            catch (Exception ex)
+            {
+                jsonReturn = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                return jsonReturn;
+            }
+        }
     }
 }

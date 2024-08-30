@@ -1,7 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Newtonsoft.Json;
 using SupportApi.Models.DTO;
 using SupportApi.Services.ServicesProcess.Users;
@@ -15,6 +13,7 @@ namespace SupportApi.Controllers
         private readonly IServiceUsers _serviceProcessUsers = serviceProcessUsers;
 
         [HttpPost("CreateUser")]
+        [Authorize]
         public async Task<ActionResult<object>> CreateUser([FromBody] DtoUser request)
         {
             try
@@ -51,12 +50,14 @@ namespace SupportApi.Controllers
             }
         }
         [HttpGet("GetUserList")]
+        [Authorize]
         public async Task<IActionResult> GetUserList([FromQuery] int? userId = null)
         {
             var users = await _serviceProcessUsers.GetUserList(userId);
             return Ok(users);
         }
         [HttpPut("UpdateUser")]
+        [Authorize]
         public async Task<ActionResult<object>> UpdateUser([FromBody] DtoUser request)
         {
             try
@@ -75,6 +76,7 @@ namespace SupportApi.Controllers
             }
         }
         [HttpPut("ResetUserPass")]
+        [Authorize]
         public async Task<ActionResult<object>> ResetUserPass([FromBody] DtoResetPass request)
         {
             try
@@ -93,6 +95,7 @@ namespace SupportApi.Controllers
             }
         }
         [HttpPost("AddRoles")]
+        [Authorize]
         public async Task<ActionResult<object>> AddRoles([FromBody] DtoRoles request)
         {
             try
@@ -111,6 +114,7 @@ namespace SupportApi.Controllers
             }
         }
         [HttpPut("UpdateUserRoles")]
+        [Authorize]
         public async Task<ActionResult<object>> UpdateUserRoles([FromBody] DtoUserRoles request)
         {
             try
@@ -129,6 +133,7 @@ namespace SupportApi.Controllers
             }
         }
         [HttpPost("AddUserRoles")]
+        [Authorize]
         public async Task<ActionResult<object>> AddUserRoles([FromBody] DtoUserRoles request)
         {
             try
@@ -165,6 +170,7 @@ namespace SupportApi.Controllers
             }
         }
         [HttpGet("GetRoles")]
+        [Authorize]
         public async Task<IActionResult> GetRoles()
         {
             var roles = await _serviceProcessUsers.GetRoles();

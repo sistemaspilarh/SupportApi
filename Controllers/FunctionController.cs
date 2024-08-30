@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using SupportApi.Models.DTO;
 using SupportApi.Services.ServicesProcess.Functions;
@@ -7,6 +8,7 @@ namespace SupportApi.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class FunctionController(IServiceFunctions serviceFunctions) : ControllerBase
     {
         private readonly IServiceFunctions _serviceFunctions = serviceFunctions;
@@ -93,6 +95,48 @@ namespace SupportApi.Controllers
         public async Task<IActionResult> GetFunctionCategory([FromQuery] int id)
         {
             var users = await _serviceFunctions.GetFunctionCategory(id);
+            return Ok(users);
+        }
+        [HttpPost("CreateUserFunction")]
+        public async Task<ActionResult<object>> CreateUserFunction([FromBody] DtoUserFunction request)
+        {
+            try
+            {
+                return await _serviceFunctions.CreateUserFunction(request);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+        [HttpPut("UpdateUserFunction")]
+        public async Task<ActionResult<object>> UpdateUserFunction([FromBody] DtoUserFunction request)
+        {
+            try
+            {
+                return await _serviceFunctions.UpdateUserFunction(request);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+        [HttpGet("GetUserFunctions")]
+        public async Task<IActionResult> GetUserFunctions([FromQuery] int id)
+        {
+            var users = await _serviceFunctions.GetUserFunctions(id);
             return Ok(users);
         }
     }

@@ -8,5 +8,6 @@ namespace SupportApi.Services.EmailService
     public interface IEmailService
     {
         Task<ActionResult<object>> SendEmail(DtoEmail request);
+        Task<ActionResult<object>> SendEmailAttachments(DtoEmail request);
     }
 }

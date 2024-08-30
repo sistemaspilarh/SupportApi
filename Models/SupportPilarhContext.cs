@@ -300,10 +300,9 @@ public partial class SupportPilarhContext : DbContext
 
         modelBuilder.Entity<TicketAttachment>(entity =>
         {
-            entity
-                .HasNoKey()
-                .ToTable("ticketAttachment", "support");
+            entity.ToTable("ticketAttachment", "support");
 
+            entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.ContentType)
                 .HasMaxLength(200)
                 .HasColumnName("contentType");
@@ -314,12 +313,9 @@ public partial class SupportPilarhContext : DbContext
             entity.Property(e => e.FileName)
                 .HasMaxLength(500)
                 .HasColumnName("fileName");
-            entity.Property(e => e.Id)
-                .ValueGeneratedOnAdd()
-                .HasColumnName("id");
             entity.Property(e => e.TicketId).HasColumnName("ticketId");
 
-            entity.HasOne(d => d.Ticket).WithMany()
+            entity.HasOne(d => d.Ticket).WithMany(p => p.TicketAttachments)
                 .HasForeignKey(d => d.TicketId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ticketAttachment_tickets");
@@ -406,14 +402,23 @@ public partial class SupportPilarhContext : DbContext
                 .HasColumnName("createdUser");
             entity.Property(e => e.FunctionId).HasColumnName("functionID");
             entity.Property(e => e.State).HasColumnName("state");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("updatedAt");
+            entity.Property(e => e.UpdatedUser)
+                .HasMaxLength(120)
+                .IsUnicode(false)
+                .HasColumnName("updatedUser");
             entity.Property(e => e.UserId).HasColumnName("userID");
 
             entity.HasOne(d => d.Function).WithMany(p => p.UserFunctions)
                 .HasForeignKey(d => d.FunctionId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_userFunctions_functions");
 
             entity.HasOne(d => d.User).WithMany(p => p.UserFunctions)
                 .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_userFunctions_users");
         });
 

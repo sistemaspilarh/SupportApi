@@ -5,6 +5,7 @@
         public int Id { get; set; } = 0;
         public int CreatedUser { get; set; } = 0;
         public int CategoryID { get; set; } = 0;
+        public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public int StatusId { get; set; } = 0;
         public DateTime CreatedAt { get; set; } = DateTime.MinValue;
@@ -19,7 +20,7 @@
         public int TicketID { get; set; } = 0;
         public string FileName { get; set; } = string.Empty;
         public string ContentType { get; set; } = string.Empty;
-        public byte[] FileData { get; set; } = new byte[0];
+        public byte[]? FileData { get; set; } = new byte[0];
         public DateTime CreatedAt { get; set; } = DateTime.MinValue;
     }
     public class ProcessTicket

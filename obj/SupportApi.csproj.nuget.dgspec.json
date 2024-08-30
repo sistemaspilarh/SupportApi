@@ -4,6 +4,21 @@
     "C:\\Sources\\repos\\SupportApi\\SupportApi.csproj": {}
   },
   "projects": {
+    "C:\\Sources\\repos\\SmsTigo\\sdk\\SMSApi\\SMSApi.csproj": {
+      "restore": {
+        "projectUniqueName": "C:\\Sources\\repos\\SmsTigo\\sdk\\SMSApi\\SMSApi.csproj",
+        "projectName": "SMSApi",
+        "projectPath": "C:\\Sources\\repos\\SmsTigo\\sdk\\SMSApi\\SMSApi.csproj",
+        "frameworks": {
+          "net48": {
+            "projectReferences": {}
+          }
+        }
+      },
+      "frameworks": {
+        "net48": {}
+      }
+    },
     "C:\\Sources\\repos\\SupportApi\\SupportApi.csproj": {
       "version": "1.0.0",
       "restore": {
@@ -32,7 +47,11 @@
         "frameworks": {
           "net8.0": {
             "targetAlias": "net8.0",
-            "projectReferences": {}
+            "projectReferences": {
+              "C:\\Sources\\repos\\SmsTigo\\sdk\\SMSApi\\SMSApi.csproj": {
+                "projectPath": "C:\\Sources\\repos\\SmsTigo\\sdk\\SMSApi\\SMSApi.csproj"
+              }
+            }
           }
         },
         "warningProperties": {

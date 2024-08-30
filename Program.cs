@@ -10,6 +10,7 @@ using SupportApi.Services.ServicesProcess.Tickets;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using SupportApi.Services.SmsService;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,7 +22,7 @@ builder.Services.AddDbContext<SupportPilarhContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("cadenaSQL"));
 });
 builder.Configuration.AddJsonFile("appsettings.json");
-var masterKey = builder.Configuration.GetSection("settings").GetSection("masterKey").ToString();
+var masterKey = builder.Configuration["settings:masterKey"];
 var keyBytes = Encoding.UTF8.GetBytes(masterKey);
 builder.Services.AddAuthentication(config =>
 {
@@ -40,7 +41,17 @@ builder.Services.AddAuthentication(config =>
     };
 });
 
-
+builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IServiceUsers, ServiceUsers>();
+builder.Services.AddScoped<IServiceCategory, ServiceCategory>();
+builder.Services.AddScoped<IServiceFunctions, ServiceFunctions>();
+builder.Services.AddScoped<IServiceBranch, ServiceBranch>();
+builder.Services.AddScoped<IServiceTickets, ServiceTickets>();
+builder.Services.AddScoped<ISmsService, SmsService>();
+builder.Services.AddControllers().AddJsonOptions(option =>
+{
+    option.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+});
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
@@ -72,16 +83,6 @@ builder.Services.AddSwaggerGen(option =>
     });
 });
 
-builder.Services.AddScoped<IEmailService, EmailService>();
-builder.Services.AddScoped<IServiceUsers, ServiceUsers>();
-builder.Services.AddScoped<IServiceCategory, ServiceCategory>();
-builder.Services.AddScoped<IServiceFunctions, ServiceFunctions>();
-builder.Services.AddScoped<IServiceBranch, ServiceBranch>();
-builder.Services.AddScoped<IServiceTickets, ServiceTickets>();
-builder.Services.AddControllers().AddJsonOptions(option =>
-{
-    option.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
-});
 
 builder.Services.AddCors(options =>
 {
@@ -101,13 +102,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
 app.UseHttpsRedirection();
-
 app.UseCors("AllowAll");
-
+app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();

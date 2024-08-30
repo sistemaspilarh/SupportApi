@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using SupportApi.Models.DTO;
@@ -8,6 +9,7 @@ namespace SupportApi.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class BranchController(IServiceBranch serviceBranch) : ControllerBase
     {
         private readonly IServiceBranch _serviceBranch = serviceBranch;

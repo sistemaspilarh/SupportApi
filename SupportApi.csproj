@@ -21,4 +21,8 @@
     <PackageReference Include="System.ServiceModel.Duplex" Version="6.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\SmsTigo\sdk\SMSApi\SMSApi.csproj" />
+  </ItemGroup>
+
 </Project>

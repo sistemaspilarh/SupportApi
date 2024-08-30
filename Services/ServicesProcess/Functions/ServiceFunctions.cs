@@ -213,5 +213,99 @@ namespace SupportApi.Services.ServicesProcess.Functions
                 throw;
             }
         }
+        public async Task<ActionResult<dynamic>> CreateUserFunction(DtoUserFunction request)
+        {
+            object jsonReturn;
+            var userFunction = await _context.UserFunctions.FirstOrDefaultAsync(c => c.UserId == request.UserID & c.FunctionId == request.FunctionID);
+            if (userFunction != null)
+            {
+                jsonReturn = new
+                {
+                    message = "El registro ya existe con el mismo usuario y el mismo cargo.",
+                    code = 400
+                };
+                return jsonReturn;
+            }
+            try
+            {
+                var item = new UserFunction
+                {
+                    UserId = request.UserID,
+                    FunctionId = request.FunctionID,
+                    State = request.State,
+                    CreatedAt = DateTime.Now,
+                    CreatedUser = request.CreatedUser,
+                };
+                _context.UserFunctions.Add(item);
+                _context.SaveChanges();
+                jsonReturn = new { message = "Se registró con éxito", code = 200 };
+                return jsonReturn;
+            }
+            catch (Exception ex)
+            {
+                jsonReturn = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                return jsonReturn;
+            }
+        }
+        public async Task<ActionResult<dynamic>> UpdateUserFunction(DtoUserFunction request)
+        {
+            object jsonReturn;
+            var userFunction = await _context.UserFunctions.FirstOrDefaultAsync(c => c.UserId == request.UserID & c.FunctionId == request.FunctionID & c.Id != request.Id);
+            if (userFunction != null)
+            {
+                jsonReturn = new
+                {
+                    message = "El registro ya existe con el mismo usuario y el mismo cargo.",
+                    code = 400
+                };
+                return jsonReturn;
+            }
+            try
+            {
+                var item = await _context.UserFunctions.FindAsync(request.Id);
+                if (item != null)
+                {
+                    item.UserId = request.UserID;
+                    item.FunctionId = request.FunctionID;
+                    item.State = request.State;
+                    item.UpdatedAt = DateTime.Now;
+                    item.UpdatedUser = request.UpdatedUser;
+                    await _context.SaveChangesAsync();
+                }
+                jsonReturn = new { message = "Se modificó con éxito", code = 200 };
+                return jsonReturn;
+            }
+            catch (Exception ex)
+            {
+                jsonReturn = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                return jsonReturn;
+            }
+        }
+        public async Task<IEnumerable<dynamic>> GetUserFunctions(int id)
+        {
+            try
+            {
+                var list = await _context.UserFunctions
+                    .Where(c => c.UserId == id)
+                    .Include(c => c.User)
+                    .Include(c => c.Function)
+                        .ThenInclude(f => f.Parent)
+                    .ToListAsync();
+                return list;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                throw;
+            }
+        }
     }
 }
