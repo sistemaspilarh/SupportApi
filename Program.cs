@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using SupportApi.Services.SmsService;
+using SupportApi.Services.ProcessQueue;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,6 +49,8 @@ builder.Services.AddScoped<IServiceFunctions, ServiceFunctions>();
 builder.Services.AddScoped<IServiceBranch, ServiceBranch>();
 builder.Services.AddScoped<IServiceTickets, ServiceTickets>();
 builder.Services.AddScoped<ISmsService, SmsService>();
+builder.Services.AddSingleton<IBackgroundProcess, BackgroundProcess >();
+builder.Services.AddHostedService<QueuedHostedService>();
 builder.Services.AddControllers().AddJsonOptions(option =>
 {
     option.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
@@ -55,6 +58,7 @@ builder.Services.AddControllers().AddJsonOptions(option =>
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerGen(option =>
 {
     option.SwaggerDoc("v1", new OpenApiInfo { Title = "Support API", Version = "v1" });
@@ -90,7 +94,8 @@ builder.Services.AddCors(options =>
     {
         builder.AllowAnyOrigin()
                .AllowAnyHeader()
-               .AllowAnyMethod();
+               .AllowAnyMethod()
+               .WithExposedHeaders("Content-Disposition");
     });
 });
 

@@ -37,6 +37,8 @@ public partial class SupportPilarhContext : DbContext
 
     public virtual DbSet<TicketAttachment> TicketAttachments { get; set; }
 
+    public virtual DbSet<TicketAttachmentHistory> TicketAttachmentHistories { get; set; }
+
     public virtual DbSet<TicketStatusHistory> TicketStatusHistories { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
@@ -237,6 +239,7 @@ public partial class SupportPilarhContext : DbContext
             entity.Property(e => e.Coments)
                 .HasMaxLength(300)
                 .HasColumnName("coments");
+            entity.Property(e => e.Orden).HasColumnName("orden");
             entity.Property(e => e.State).HasColumnName("state");
             entity.Property(e => e.StatusName)
                 .HasMaxLength(120)
@@ -257,6 +260,9 @@ public partial class SupportPilarhContext : DbContext
                 .HasMaxLength(400)
                 .HasColumnName("description");
             entity.Property(e => e.StatusId).HasColumnName("statusID");
+            entity.Property(e => e.Title)
+                .HasMaxLength(250)
+                .HasColumnName("title");
             entity.Property(e => e.UpdatedAt)
                 .HasColumnType("datetime")
                 .HasColumnName("updatedAt");
@@ -319,6 +325,30 @@ public partial class SupportPilarhContext : DbContext
                 .HasForeignKey(d => d.TicketId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ticketAttachment_tickets");
+        });
+
+        modelBuilder.Entity<TicketAttachmentHistory>(entity =>
+        {
+            entity.ToTable("ticketAttachmentHistory", "support");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.ContentType)
+                .HasMaxLength(200)
+                .HasColumnName("contentType");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("createdAt");
+            entity.Property(e => e.FileData).HasColumnName("fileData");
+            entity.Property(e => e.FileName)
+                .HasMaxLength(500)
+                .HasColumnName("fileName");
+            entity.Property(e => e.IsTechSolution).HasColumnName("isTechSolution");
+            entity.Property(e => e.TicketHistoryId).HasColumnName("ticketHistoryId");
+
+            entity.HasOne(d => d.TicketHistory).WithMany(p => p.TicketAttachmentHistories)
+                .HasForeignKey(d => d.TicketHistoryId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ticketAttachmentHistory");
         });
 
         modelBuilder.Entity<TicketStatusHistory>(entity =>
@@ -425,6 +455,8 @@ public partial class SupportPilarhContext : DbContext
         modelBuilder.Entity<UserRole>(entity =>
         {
             entity.ToTable("userRoles", "support");
+
+            entity.HasIndex(e => new { e.UserId, e.RoleId }, "UC_UserRole").IsUnique();
 
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.CreatedAt)

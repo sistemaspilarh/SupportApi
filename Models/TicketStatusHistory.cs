@@ -24,4 +24,6 @@ public partial class TicketStatusHistory
     public virtual Status? PreviousStatus { get; set; }
 
     public virtual Ticket Ticket { get; set; } = null!;
+
+    public virtual ICollection<TicketAttachmentHistory> TicketAttachmentHistories { get; set; } = new List<TicketAttachmentHistory>();
 }

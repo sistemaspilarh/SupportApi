@@ -7,5 +7,9 @@ namespace SupportApi.Services.ServicesProcess.Tickets
     {
         Task<ActionResult<object>> CreateTicket(DtoTicket request);
         Task<ActionResult<object>> ProcessTicket(ProcessTicket request);
+        Task<IEnumerable<dynamic>> GetTicketsList(int userId);
+        Task<IEnumerable<dynamic>> GetTickestListAll();
+        Task<IEnumerable<dynamic>> GetTicketHistory(int idTicket);
+        Task<TicketAttachments> GetFileById(int id);
     }
 }

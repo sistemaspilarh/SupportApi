@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.JSInterop;
@@ -213,6 +214,17 @@ namespace SupportApi.Services.ServicesProcess.Users
             object jsonReturn;
             try
             {
+                var existingRole = await _context.UserRoles
+                    .FirstOrDefaultAsync(r => r.UserId == request.UserID && r.RoleId == request.RoleID);
+                if (existingRole != null)
+                {
+                    jsonReturn = new
+                    {
+                        message = "El rol ya esta asignado al usuario.",
+                        code = 400
+                    };
+                    return jsonReturn;
+                }
                 var userRoles = new UserRole
                 {
                     UserId = request.UserID,
@@ -230,7 +242,7 @@ namespace SupportApi.Services.ServicesProcess.Users
             {
                 jsonReturn = new
                 {
-                    message = "Error: " + ex.Message,
+                    message = "Error: " + ex.InnerException,
                     code = 400
                 };
                 return jsonReturn;
@@ -277,18 +289,14 @@ namespace SupportApi.Services.ServicesProcess.Users
                               select new
                               {
                                   id = u.Id,
-                                  branchId = u.BranchId,
-                                  BranchName = u.Branch != null ? u.Branch.BranchName : null,
-                                  email = u.Email,
-                                  firstName = u.FirstName,
-                                  lastName = u.LastName,
+                                  email =  u.Email,
                                   recent = u.Recent,
                                   state = u.State,
                                   token,
                                   roles = _context.UserRoles
-                                          .Where(ur => ur.UserId == u.Id)
-                                          .Select(ur => ur.Role.RolName)
-                                          .ToList()
+                                                  .Where(ur => ur.UserId == u.Id)
+                                                  .Select(ur => ur.Role.RolName)
+                                                  .ToList()
                               }).FirstOrDefaultAsync();
             if (user != null)
             {
@@ -302,6 +310,53 @@ namespace SupportApi.Services.ServicesProcess.Users
                     code = 400
                 };
                 return jsonResult;
+            }
+        }
+        public async Task<object> ValidateUserAsync(string email, string pass, HttpContext httpContext)
+        {
+            string hash = string.Empty;
+            pass += masterKey;
+
+            using (MD5 md5 = MD5.Create())
+            {
+                hash = Helpers.Helpers.GetMd5Hash(md5, pass);
+            }
+
+            var user = await (from u in _context.Users
+                              where u.Email == email && u.Hash == hash
+                              select new
+                              {
+                                  id = u.Id,
+                                  email = u.Email,
+                                  recent = u.Recent,
+                                  state = u.State,
+                              }).FirstOrDefaultAsync();
+            if (user != null)
+            {
+                var token = Helpers.Helpers.TokenHandler.GenerateJwtToken(user.email, masterKey, 120);
+                var cookieOptions = new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure = true,
+                    SameSite = SameSiteMode.Strict,
+                    Expires = DateTime.UtcNow.AddHours(2),
+                };
+
+                httpContext.Response.Cookies.Append("AuthToken", token, cookieOptions);
+
+                return new
+                {
+                    message = "Login exitoso",
+                    code = 200
+                };
+            }
+            else
+            {
+                return new
+                {
+                    message = "Usuario no encontrado",
+                    code = 400
+                };
             }
         }
         public async Task<IEnumerable<dynamic>> GetUserList(int? userId = null)
@@ -595,11 +650,17 @@ namespace SupportApi.Services.ServicesProcess.Users
                         IssuerSigningKey = new SymmetricSecurityKey(key),
                         ValidateIssuer = false,
                         ValidateAudience = false,
-                        ValidateLifetime = true // Deshabilita la validación de la expiración del token
+                        ValidateLifetime = true // Deshabilito la validación de la expiración del token
                     }, out SecurityToken validatedToken);
+
+                    var jwtToken = (JwtSecurityToken)validatedToken;
+                    var emailClaim = jwtToken.Claims.FirstOrDefault(claim => claim.Type == "email")?.Value;
+
+
                     jsonReturn = new
                     {
                         isValid = true,
+                        email = emailClaim,
                         code = 200
                     };
                     return jsonReturn;
@@ -615,10 +676,71 @@ namespace SupportApi.Services.ServicesProcess.Users
                 }
             });
         }
+        public async Task<ActionResult<object>> GetFromToken(string token)
+        {
+            try
+            {
+                object jsonResult = string.Empty;
+
+                var result = await ValidateToken(token);
+                dynamic data = result.Value ;
+                if (data?.code == 200)
+                {
+                    string email = data.email;
+                    var user = await (from u in _context.Users
+                                      where u.Email == email
+                                      select new
+                                      {
+                                          id = u.Id,
+                                          branchId = u.BranchId,
+                                          BranchName = u.Branch != null ? u.Branch.BranchName : null,
+                                          email = u.Email,
+                                          firstName = u.FirstName,
+                                          lastName = u.LastName,
+                                          recent = u.Recent,
+                                          state = u.State,
+                                          token,
+                                          roles = _context.UserRoles
+                                                  .Where(ur => ur.UserId == u.Id)
+                                                  .Select(ur => ur.Role.RolName)
+                                                  .ToList()
+                                      }).FirstOrDefaultAsync();
+
+                    if (user != null)
+                    {
+                        return user;
+                    }
+                    else
+                    {
+                        jsonResult = new
+                        {
+                            message = "Usuario no encontrado",
+                            code = 400
+                        };
+                        return jsonResult;
+                    }
+
+                }
+                else
+                {
+                    jsonResult = new
+                    {
+                        message = "Error validando el token",
+                        code = 400
+                    };
+                    return jsonResult;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                throw;
+            }
+        }
         public async Task<IEnumerable<dynamic>> GetRoles()
         {
             var list = await _context.Roles
-                .OrderBy(c=> c.RolName).ToListAsync();
+                .OrderBy(c => c.RolName).ToListAsync();
             return list;
         }
     }

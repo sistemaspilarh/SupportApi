@@ -30,5 +30,16 @@
         public string Coment { get; set; } = string.Empty;
         public DateTime ProcessedAt { get; set; } = DateTime.MinValue;
         public string ProcessedBy { get; set; } = string.Empty;
+        public List<TicketAttachments> Attachments { get; set; } = new List<TicketAttachments>();
+        public List<TicketAttachments> AttachmentsTechSolution { get; set; } = new List<TicketAttachments>();
+    }
+    public class TicketProcessingTask
+    {
+        public int TicketId { get; set; } = 0;
+        public List<string> Emails { get; set; } = [];
+        public List<string> PhoneNumbers { get; set; } = [];
+        public string EmailBody { get; set; } = string.Empty;
+        public string SmsMessage { get; set; } = string.Empty;
+        public List<TicketAttachments> Attachments { get; set; } = new List<TicketAttachments>();
     }
 }

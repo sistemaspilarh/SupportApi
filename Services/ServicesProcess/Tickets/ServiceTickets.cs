@@ -1,18 +1,20 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using MimeKit;
 using SupportApi.Models;
 using SupportApi.Models.DTO;
 using SupportApi.Services.EmailService;
 using SupportApi.Services.SmsService;
+using SupportApi.Services.ProcessQueue;
+using System.Text;
 
 namespace SupportApi.Services.ServicesProcess.Tickets
 {
-    public class ServiceTickets(SupportPilarhContext context, IEmailService emailService, ISmsService smsService) : IServiceTickets
+    public class ServiceTickets(SupportPilarhContext context, IEmailService emailService, ISmsService smsService, IBackgroundProcess taskQueue) : IServiceTickets
     {
         private readonly SupportPilarhContext _context = context;
         private readonly IEmailService _emailService = emailService;
         private readonly ISmsService _smsService = smsService;
+        private readonly IBackgroundProcess _taskQueue = taskQueue;
 
         public async Task<ActionResult<object>> CreateTicket(DtoTicket request)
         {
@@ -24,6 +26,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 {
                     CreatedUser = request.CreatedUser,
                     CategoryId = request.CategoryID,
+                    Title = request.Title,
                     Description = request.Description.Trim().ToUpper(),
                     StatusId = request.StatusId,
                     CreatedAt = DateTime.Now,
@@ -33,17 +36,23 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 await _context.SaveChangesAsync();
 
                 //Agregar adjuntos
-                foreach (var file in request.Attachments)
+                if (request.Attachments != null)
                 {
-                    var ticketAttachment = new TicketAttachment
+                    if (request.Attachments.Count > 0)
                     {
-                        TicketId = ticket.Id,
-                        FileName = file.FileName,
-                        ContentType = file.ContentType,
-                        FileData = file.FileData,
-                        CreatedAt = DateTime.Now
-                    };
-                    _context.TicketAttachments.Add(ticketAttachment);
+                        foreach (var file in request.Attachments)
+                        {
+                            var ticketAttachment = new TicketAttachment
+                            {
+                                TicketId = ticket.Id,
+                                FileName = file.FileName,
+                                ContentType = file.ContentType,
+                                FileData = file.FileData,
+                                CreatedAt = DateTime.Now
+                            };
+                            _context.TicketAttachments.Add(ticketAttachment);
+                        }
+                    }
                 }
 
                 await _context.SaveChangesAsync();
@@ -52,6 +61,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 var ticketHistory = new TicketStatusHistory
                 {
                     TicketId = ticket.Id,
+                    Coment = request.Description.Trim().ToUpper(),
                     NewStatusId = request.StatusId,
                     ProcessedAt = DateTime.Now,
                     ProcessedBy = request.ProcessedBy
@@ -59,25 +69,30 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 _context.TicketStatusHistories.Add(ticketHistory);
 
                 await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
 
                 //find users assigned to the functions category
-                var users = from fc in _context.FunctionCategories
-                            join uf in _context.UserFunctions on fc.FunctionId equals uf.FunctionId
-                            join u in _context.Users on uf.UserId equals u.Id
-                            where fc.CategoryId == request.CategoryID & uf.State == true & fc.State == true & u.State == true
-                            select new
-                            {
-                                u.Email,
-                                u.FirstName,
-                                u.CellPhone,
-                                subCat = fc.Category.CategoryName,
-                                Cat = fc.Category.Parent.CategoryName,
-                                funcionChild = fc.Function.FunctionName,
-                                function = fc.Function.Parent.FunctionName,
-                                priority = fc.Category.Priority.PriorityName,
-                                cellPhone = u.CellPhone,
-                            };
+                var users = (from fc in _context.FunctionCategories
+                             join uf in _context.UserFunctions on fc.FunctionId equals uf.FunctionId
+                             join u in _context.Users on uf.UserId equals u.Id
+                             join ur in _context.UserRoles on u.Id equals ur.UserId
+                             join r in _context.Roles on ur.RoleId equals r.Id
+                             where fc.CategoryId == request.CategoryID
+                             && uf.State == true
+                             && fc.State == true
+                             && u.State == true
+                             && (r.RolName == "Administrador" || r.RolName == "Operativo") //Filtro por roles a los usuarios que les tiene que llegar el correo si su cargo esta relacionado con la categoria
+                             select new
+                             {
+                                 u.Email,
+                                 u.FirstName,
+                                 u.CellPhone,
+                                 subCat = fc.Category.CategoryName,
+                                 Cat = fc.Category.Parent.CategoryName,
+                                 funcionChild = fc.Function.FunctionName,
+                                 function = fc.Function.Parent.FunctionName,
+                                 priority = fc.Category.Priority.PriorityName,
+                                 cellPhone = u.CellPhone,
+                             }).ToList();
                 string firmaHtml = $@"
 <table style='font-family: Segoe UI, Arial, sans-serif; font-size: 14px; color: #000000; border-radius: 20px; background-color: #f0f0f0; padding: 5px;'>
     <tr>
@@ -100,6 +115,10 @@ namespace SupportApi.Services.ServicesProcess.Tickets
 </p>";
                 var user = users.FirstOrDefault();
                 var userFrom = _context.Users.Where(u => u.Id == request.CreatedUser).Include(u => u.Branch).FirstOrDefault();
+                var uniqueContacts = users
+                          .Select(u => new { u.Email, u.CellPhone })
+                          .Distinct()
+                          .ToList();
                 string cuerpoTxt = $@"
 <html>
 <body>
@@ -163,47 +182,55 @@ namespace SupportApi.Services.ServicesProcess.Tickets
 {mensajeConfidencialidad}
 </body>
 </html>";
-                string smsMessage = $"Nueva solicitud de soporte:\n" +
-                    $"Titulo: {CapitalizeFirstLetter(request.Title)}\n" +
-                    $"Descripcion: {CapitalizeFirstLetter(request.Description)}\n" +
-                    $"Categoria: {CapitalizeFirstLetter(user?.Cat)}\n" +
-                    $"Sub-Categoria: {CapitalizeFirstLetter(user?.subCat)}\n" +
-                    $"Prioridad: {CapitalizeFirstLetter(user?.priority)}\n" +
-                    $"\n" +
-                    $"Usuario: {userFrom?.Email}\n" +
-                    $"Oficina: {userFrom?.Branch?.BranchName}\n";
-                string codigoPais = "504";
-                foreach (var item in users)
-                {
-                    string cellPhone = codigoPais + item.cellPhone;
-                    //Enviar mensaje al cel
-                    var dtoSms = new DtoSms
-                    {
-                        Misdn = cellPhone,
-                        Message = smsMessage
-                    };
-                    await _smsService.SendMessage(dtoSms);
-                    //Enviar correo al usuario asignado
-                    var dtoEmail = new DtoEmail
-                    {
-                        To = item.Email.Trim(),
-                        Subject = "Nueva solicitud de soporte",
-                        Body = cuerpoTxt,
-                        Attachments = request.Attachments.Select(a => new EmailAttachment
-                        {
-                            FileName = a.FileName,
-                            FileData = a.FileData,
-                            ContentType = a.ContentType
-                        }).ToList()
-                    };
-                    await _emailService.SendEmailAttachments(dtoEmail);
-                }
 
-                jsonReturn = new { message = "Se registró con éxito", code = 200 };
-                return jsonReturn;
+                //creo el mensaje para el movil
+                var sb = new StringBuilder();
+                sb.AppendLine($"Nueva solicitud de soporte:");
+                sb.AppendLine($"Titulo: {CapitalizeFirstLetter(request.Title)}");
+                sb.AppendLine($"Descripcion: {CapitalizeFirstLetter(request.Description)}");
+                sb.AppendLine($"Categoria: {CapitalizeFirstLetter(user?.Cat)}");
+                sb.AppendLine($"Sub-Categoria: {CapitalizeFirstLetter(user?.subCat)}");
+                sb.AppendLine($"Prioridad: {CapitalizeFirstLetter(user?.priority)}");
+                sb.AppendLine($"Usuario: {userFrom?.Email}");
+                sb.AppendLine($"Oficina: {userFrom?.Branch?.BranchName}");
+
+                string smsMessage = sb.ToString();
+
+                string codigoPais = "504";
+
+                if (uniqueContacts.Count > 0)
+                {
+                    foreach (var item in uniqueContacts)
+                    {
+                        string cellPhone = codigoPais + item.CellPhone;
+                        // Agregar tareas de envío de mensajes y correos a la cola
+                        _taskQueue.EnqueueTask(async token =>
+                        {
+                            // Enviar SMS
+                            await SendSms(cellPhone, smsMessage);
+
+                            // Enviar correo electrónico
+                            await SendEmail(request, item.Email, cuerpoTxt);
+                        });
+                    }
+                    await transaction.CommitAsync();
+                    jsonReturn = new { message = "Se registró con éxito", code = 200 };
+                    return jsonReturn;
+                }
+                else
+                {
+                    await transaction.RollbackAsync();
+                    jsonReturn = new
+                    {
+                        message = "Error: " + "No existe personal asignado para esta categoria. Comuniquese con el área encargada.",
+                        code = 400
+                    };
+                    return jsonReturn;
+                }
             }
             catch (Exception ex)
             {
+                await transaction.RollbackAsync();
                 jsonReturn = new
                 {
                     message = "Error: " + ex.Message,
@@ -250,9 +277,170 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                     ProcessedBy = request.ProcessedBy
                 };
                 _context.TicketStatusHistories.Add(statusHistory);
-
                 await _context.SaveChangesAsync();
+
+                var userAssigned = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.ProcessedBy);
+                if (request.StatusId == 2 && previousStatudId != 2)
+                {
+                    var ticketAssigment = new TicketAssigment
+                    {
+                        TicketId = request.TicketId,
+                        UserId = userAssigned?.Id,
+                        State = true,
+                        CreatedAt = DateTime.Now,
+                        CreatedUser = request.ProcessedBy
+                    };
+                    _context.TicketAssigments.Add(ticketAssigment);
+                    await _context.SaveChangesAsync();
+                }
+
+                if (previousStatudId == 2 && request.StatusId == 2)
+                {
+                    //Agregar adjuntos
+                    if (request.Attachments != null)
+                    {
+                        if (request.Attachments.Count > 0)
+                        {
+                            foreach (var file in request.Attachments)
+                            {
+                                var ticketAttachmentHistory = new TicketAttachmentHistory
+                                {
+                                    TicketHistoryId = statusHistory.Id,
+                                    FileName = file.FileName,
+                                    ContentType = file.ContentType,
+                                    FileData = file.FileData,
+                                    IsTechSolution = false,
+                                    CreatedAt = DateTime.Now
+                                };
+                                _context.TicketAttachmentHistories.Add(ticketAttachmentHistory);
+                            }
+                            await _context.SaveChangesAsync();
+                        }
+                    }
+                }
+
+                if (previousStatudId == 2 && request.StatusId == 3)
+                {
+                    if (request.AttachmentsTechSolution != null)
+                    {
+                        if (request.AttachmentsTechSolution.Count > 0)
+                        {
+                            foreach (var file in request.AttachmentsTechSolution)
+                            {
+                                var ticketAttachmentHistory = new TicketAttachmentHistory
+                                {
+                                    TicketHistoryId = statusHistory.Id,
+                                    FileName = file.FileName,
+                                    ContentType = file.ContentType,
+                                    FileData = file.FileData,
+                                    IsTechSolution = true,
+                                    CreatedAt = DateTime.Now
+                                };
+                                _context.TicketAttachmentHistories.Add(ticketAttachmentHistory);
+                            }
+                            await _context.SaveChangesAsync();
+                        }
+                    }
+
+                }
+
                 await transaction.CommitAsync();
+
+                string firmaHtml = $@"
+<table style='font-family: Segoe UI, Arial, sans-serif; font-size: 14px; color: #000000; border-radius: 20px; background-color: #f0f0f0; padding: 5px;'>
+    <tr>
+        <td style='padding: 5px;'>
+            <p style='font-weight: bold; margin: 0;'>INFORMÁTICA</p>
+            <p style='margin: 0;'>PILARH OPDF</p> 
+            <p style='margin: 0;'>Correo Electrónico: <a href='mailto:sistemas@pilarh-opdf.org' style='color: #1a0dab;'>sistemas@pilarh-opdf.org</a></p> 
+            <p style='margin: 0;'>Teléfono: +504-9971-4071</p>
+        </td>
+    </tr>
+</table>";
+                string mensajeConfidencialidad = @"
+<p style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #555555;'>
+    Este mensaje y sus archivos adjuntos pueden contener información confidencial de PILARH OPDF. 
+    Si usted no es el destinatario previsto, por favor notifíquenos de inmediato y elimine este mensaje. 
+    Cualquier uso no autorizado de su contenido está prohibido.
+</p>
+<p style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #555555;'>
+    Nota: El enlace para restablecer su contraseña es válido por 2 horas.
+</p>";
+                string cuerpoTxt = $@"
+<html>
+<body>
+    <!-- Tabla para el degradado -->
+    <table cellpadding='0' cellspacing='0'>
+        <tr>
+            <td>
+              Su ticket es atendido por: {request.ProcessedBy}
+            </td>
+        </tr>
+        <tr>
+            <td>
+              Fecha y hora: {DateTime.Now}
+            </td>
+        </tr>
+<br>
+<hr>
+<br>
+        <tr>
+           <td>
+            <b>Título:</b> {CapitalizeFirstLetter(ticket.Title)}
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Descripción:</b> {CapitalizeFirstLetter(ticket.Description)}
+            </td>
+        </tr>
+    </table>
+<br>
+<br>
+<hr>
+<br>
+<br>
+{firmaHtml}
+<br>
+<br>
+{mensajeConfidencialidad}
+</body>
+</html>";
+                //creo el mensaje para el movil
+                var sb = new StringBuilder();
+                sb.AppendLine($"Su ticket es atendido por:");
+                sb.AppendLine($"{request.ProcessedBy.ToLower()}");
+                sb.AppendLine($"Título: {CapitalizeFirstLetter(ticket.Title)}");
+                sb.AppendLine($"Descripcion: {CapitalizeFirstLetter(ticket.Description)}");
+
+                string smsMessage = sb.ToString();
+
+                string codigoPais = "504";
+
+
+                var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == ticket.CreatedUser);
+
+                if (user != null)
+                {
+
+                    // Agregar tareas de envío de mensajes y correos a la cola
+                    _taskQueue.EnqueueTask(async token =>
+                    {
+                        if (user?.CellPhone != null)
+                        {
+                            string cellPhone = codigoPais + user?.CellPhone;
+                            // Enviar SMS                        
+                            await SendSms(cellPhone, smsMessage);
+                        }
+                        if (user?.Email != null)
+                        {
+                            // Enviar correo electrónico
+                            await SendEmailNormal(user.Email, cuerpoTxt);
+                        }
+                    });
+                }
+
+
                 jsonReturn = new { message = "Se registró con éxito", code = 200 };
                 return jsonReturn;
             }
@@ -266,6 +454,175 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 return jsonReturn;
             }
 
+        }
+        public async Task<IEnumerable<dynamic>> GetTicketsList(int userId)
+        {
+            try
+            {
+                var list = from t in _context.Tickets
+                           .Where(t => t.CreatedUser == userId)
+                           join cu in _context.Users on t.CreatedUser equals cu.Id
+                           join c in _context.Categories on t.CategoryId equals c.Id
+                           join s in _context.Statuses on t.StatusId equals s.Id
+                           join b in _context.Branches on cu.BranchId equals b.Id
+                           join ta in _context.TicketAttachments on t.Id equals ta.TicketId into attachmentsGroup
+                           join tua in _context.TicketAssigments on t.Id equals tua.TicketId into ticketAssigmentGroup
+                           from tua in ticketAssigmentGroup.DefaultIfEmpty()
+                           join ua in _context.Users on tua.UserId equals ua.Id into assignedUser
+                           from ua in assignedUser.DefaultIfEmpty()
+                           select new
+                           {
+                               t.Id,
+                               t.CreatedAt,
+                               t.Title,
+                               t.Description,
+                               c.CategoryName,
+                               ParentCategory = c.Parent.CategoryName,
+                               s.StatusName,
+                               StatusId = s.Id,
+                               b.BranchName,
+                               cu.Email,
+                               s.Orden,
+                               assignedUser = ua.Email,
+                               Attachments = attachmentsGroup.Select(ta => new
+                               {
+                                   ta.Id,
+                                   ta.FileName,
+                                   ta.ContentType
+                               }).ToList() // Lista de adjuntos (puede estar vacía)
+
+                           };
+                var fLista = await list.ToListAsync();
+                return fLista;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                throw;
+            }
+        }
+        public async Task<IEnumerable<dynamic>> GetTickestListAll()
+        {
+            try
+            {
+                var list = from t in _context.Tickets
+                           join cu in _context.Users on t.CreatedUser equals cu.Id
+                           join c in _context.Categories on t.CategoryId equals c.Id
+                           join s in _context.Statuses on t.StatusId equals s.Id
+                           join b in _context.Branches on cu.BranchId equals b.Id
+                           join ta in _context.TicketAttachments on t.Id equals ta.TicketId into attachmentsGroup
+                           join tua in _context.TicketAssigments on t.Id equals tua.TicketId into ticketAssigmentGroup
+                           from tua in ticketAssigmentGroup.DefaultIfEmpty()
+                           join ua in _context.Users on tua.UserId equals ua.Id into assignedUser
+                           from ua in assignedUser.DefaultIfEmpty()
+                           select new
+                           {
+                               t.Id,
+                               t.CreatedAt,
+                               t.Title,
+                               t.Description,
+                               c.CategoryName,
+                               ParentCategory = c.Parent.CategoryName,
+                               s.StatusName,
+                               StatusId = s.Id,
+                               s.Orden,
+                               b.BranchName,
+                               cu.Email,
+                               assignedUser = ua.Email,
+                               Attachments = attachmentsGroup.Select(ta => new
+                               {
+                                   ta.Id,
+                                   ta.FileName,
+                                   ta.ContentType
+                               }).ToList() // Lista de adjuntos (puede estar vacía)
+                           };
+                var fLista = await list.ToListAsync();
+                return fLista;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                throw;
+            }
+        }
+        public async Task<TicketAttachments> GetFileById(int id)
+        {
+            var fileRecord = await _context.TicketAttachments.FirstOrDefaultAsync(f => f.Id == id);
+            if (fileRecord == null)
+            {
+                return null;
+            }
+            return new TicketAttachments
+            {
+                Id = fileRecord.Id,
+                TicketID = fileRecord.TicketId,
+                FileName = fileRecord.FileName,
+                ContentType = fileRecord.ContentType,
+                FileData = fileRecord.FileData
+            };
+        }
+        public async Task<IEnumerable<dynamic>> GetTicketHistory(int idTicket)
+        {
+            try
+            {
+                var list = from th in _context.TicketStatusHistories
+                           .Where(th => th.TicketId == idTicket)
+                           join ns in _context.Statuses on th.NewStatusId equals ns.Id into nsGroup
+                           from ns in nsGroup.DefaultIfEmpty()
+                           join ps in _context.Statuses on th.PreviousStatusId equals ps.Id into psGroup
+                           from ps in psGroup.DefaultIfEmpty()
+                           select new
+                           {
+                               th.Id,
+                               th.TicketId,
+                               th.Coment,
+                               NewStatus = ns != null ? ns.StatusName : null,
+                               PreviousStatus = ps != null ? ps.StatusName : null,
+                               th.ProcessedBy,
+                               th.ProcessedAt,
+                           };
+                return await list.ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                throw;
+            }
+        }
+        private async Task SendEmail(DtoTicket request, string email, string cuerpoTxt)
+        {
+            var dtoEmail = new DtoEmail
+            {
+                To = email.Trim(),
+                Subject = "Nueva solicitud de soporte",
+                Body = cuerpoTxt,
+                Attachments = request.Attachments.Select(a => new EmailAttachment
+                {
+                    FileName = a.FileName,
+                    FileData = a.FileData,
+                    ContentType = a.ContentType
+                }).ToList()
+            };
+            await _emailService.SendEmailAttachments(dtoEmail);
+        }
+        private async Task SendEmailNormal(string email, string cuerpoTxt)
+        {
+            var dtoEmail = new DtoEmail
+            {
+                To = email,
+                Subject = "Ticket atendido",
+                Body = cuerpoTxt,
+            };
+            await _emailService.SendEmail(dtoEmail);
+        }
+        private async Task SendSms(string cellPhone, string smsMessage)
+        {
+            var dtoSms = new DtoSms
+            {
+                Misdn = cellPhone,
+                Message = smsMessage,
+            };
+            await _smsService.SendMessage(dtoSms);
         }
         public static string CapitalizeFirstLetter(string input)
         {

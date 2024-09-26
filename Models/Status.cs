@@ -13,6 +13,8 @@ public partial class Status
 
     public bool State { get; set; }
 
+    public int? Orden { get; set; }
+
     public virtual ICollection<TicketStatusHistory> TicketStatusHistoryNewStatuses { get; set; } = new List<TicketStatusHistory>();
 
     public virtual ICollection<TicketStatusHistory> TicketStatusHistoryPreviousStatuses { get; set; } = new List<TicketStatusHistory>();

@@ -49,6 +49,39 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
+        [HttpPost("ValidateUserAsync/{email}/{pass}")]
+        public async Task<IActionResult> ValidateUserAsync(string email, string pass)
+        {
+            try
+            {
+                var result = await _serviceProcessUsers.ValidateUserAsync(email, pass, HttpContext);
+                if (((dynamic)result).code == 200)
+                {
+                    return Ok(result);
+                }
+                else
+                {
+                    return BadRequest(result);
+                }
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+        [HttpPost("CerrarSesion")]
+        [Authorize]
+        public IActionResult CerrarSesion()
+        {
+            Response.Cookies.Delete("AuthToken");
+            return Ok(new { message = "Sesión cerrada correctamente" });
+        }
         [HttpGet("GetUserList")]
         [Authorize]
         public async Task<IActionResult> GetUserList([FromQuery] int? userId = null)
@@ -76,7 +109,6 @@ namespace SupportApi.Controllers
             }
         }
         [HttpPut("ResetUserPass")]
-        [Authorize]
         public async Task<ActionResult<object>> ResetUserPass([FromBody] DtoResetPass request)
         {
             try
@@ -176,5 +208,25 @@ namespace SupportApi.Controllers
             var roles = await _serviceProcessUsers.GetRoles();
             return Ok(roles);
         }
+        [HttpGet("GetFromToken/{token}")]
+        [Authorize]
+        public async Task<ActionResult<object>> GetFromToken(string token)
+        {
+            try
+            {
+                return await _serviceProcessUsers.GetFromToken(token);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+
     }
 }

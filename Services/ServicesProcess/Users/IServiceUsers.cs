@@ -11,10 +11,12 @@ namespace SupportApi.Services.ServicesProcess.Users
         Task<ActionResult<object>> AddUserRoles(DtoUserRoles request);
         Task<ActionResult<object>> UpdateUserRoles(DtoUserRoles request);
         Task<ActionResult<object>> ValidateUser(string email, string pass);
+        Task<object> ValidateUserAsync(string email, string pass, HttpContext httpContext);
         Task<IEnumerable<dynamic>> GetUserList(int? userId = null);
         Task<ActionResult<object>> UpdateUser(DtoUser request);
         Task<ActionResult<object>> ResetUserPass(DtoResetPass request);
         Task<ActionResult<object>> ValidateToken(string token);
+        Task<ActionResult<object>> GetFromToken(string token);
         Task<IEnumerable<dynamic>> GetRoles();
     }
 }

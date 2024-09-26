@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using SupportApi.Models.DTO;
 using SupportApi.Services.EmailService;
@@ -36,7 +36,6 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
-
         [HttpPost("ProcessTicket")]
         public async Task<ActionResult<object>> ProcessTicket([FromBody] ProcessTicket request)
         {
@@ -55,12 +54,50 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
+        [HttpGet("GetTicketsList/{userId}")]
+        public async Task<IActionResult> GetTicketsList(int userId)
+        {
+            try
+            {
+                var tickets = await _serviceTicket.GetTicketsList(userId);
+                return Ok(tickets);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+        [HttpGet("GetTickestListAll")]
+        public async Task<IActionResult> GetTickestListAll()
+        {
+            try
+            {
+                var tickets = await _serviceTicket.GetTickestListAll();
+                return Ok(tickets);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
         [HttpPost("SendEmail")]
         public async Task<ActionResult<object>> SendEmail([FromBody] DtoEmail request)
         {
             try
             {
-                 return await _emailService.SendEmail(request);
+                return await _emailService.SendEmail(request);
             }
             catch (Exception ex)
             {
@@ -90,6 +127,37 @@ namespace SupportApi.Controllers
                 var jsonError = JsonConvert.SerializeObject(errorResponse);
                 return BadRequest(jsonError);
             }
+        }
+        [HttpGet("GetTicketHistory/{idTicket}")]
+        public async Task<IActionResult> GetTicketHistory(int idTicket)
+        {
+            try
+            {
+                var ticketsH = await _serviceTicket.GetTicketHistory(idTicket);
+                return Ok(ticketsH);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+
+        [HttpGet("DownloadFile/{id}")]
+        public async Task<IActionResult> DownloadFile(int id)
+        {
+            var fileDto = await _serviceTicket.GetFileById(id);
+            if (fileDto == null)
+            {
+                return NotFound();
+            }
+
+            return File(fileDto.FileData, fileDto.ContentType, fileDto.FileName);
         }
     }
 }

@@ -73,7 +73,7 @@ namespace SupportApi.Helpers
                     [
                         new Claim("email", email.ToString())
                     ]),
-                    Expires = DateTime.UtcNow.AddHours(1),
+                    Expires = DateTime.UtcNow.AddHours(2),
                     SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(keyBytes), SecurityAlgorithms.HmacSha256Signature)
                 };
                 var tokenHandler = new JwtSecurityTokenHandler();
@@ -122,6 +122,23 @@ namespace SupportApi.Helpers
                     // Puedes manejar errores de validación aquí, como tokens no válidos o expirados.
                     throw new Exception("Error al validar el token JWT: " + ex.Message);
                 }
+            }
+            public static string GenerateJwtToken (string email, string masterKey, int expirationMinutes)
+            {
+                var tokenHandler = new JwtSecurityTokenHandler();
+                var key = Encoding.ASCII.GetBytes (masterKey);
+
+                var tokenDescriptor = new SecurityTokenDescriptor
+                {
+                    Subject = new ClaimsIdentity(new Claim[]
+                    {
+                        new Claim(ClaimTypes.Email, email)
+                    }),
+                    Expires = DateTime.UtcNow.AddMinutes(expirationMinutes),
+                    SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
+                };
+                var token = tokenHandler.CreateToken (tokenDescriptor);
+                return tokenHandler.WriteToken(token);
             }
         }
     }
