@@ -11,6 +11,8 @@ public partial class TicketStatusHistory
 
     public string? Coment { get; set; }
 
+    public string? ComentSolution { get; set; }
+
     public int? PreviousStatusId { get; set; }
 
     public int NewStatusId { get; set; }

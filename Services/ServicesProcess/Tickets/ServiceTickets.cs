@@ -6,6 +6,7 @@ using SupportApi.Services.EmailService;
 using SupportApi.Services.SmsService;
 using SupportApi.Services.ProcessQueue;
 using System.Text;
+using System.Security.Cryptography.X509Certificates;
 
 namespace SupportApi.Services.ServicesProcess.Tickets
 {
@@ -210,7 +211,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                             await SendSms(cellPhone, smsMessage);
 
                             // Enviar correo electrónico
-                            await SendEmail(request, item.Email, cuerpoTxt);
+                            await SendEmail(request, item.Email, cuerpoTxt, "Nueva solicitud de soporte");
                         });
                     }
                     await transaction.CommitAsync();
@@ -271,6 +272,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 {
                     TicketId = request.TicketId,
                     Coment = request.Coment.Trim().ToUpper(),
+                    ComentSolution = request.ComentSolution.Trim().ToUpper(),
                     PreviousStatusId = previousStatudId,
                     NewStatusId = request.StatusId,
                     ProcessedAt = DateTime.Now,
@@ -280,7 +282,9 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 await _context.SaveChangesAsync();
 
                 var userAssigned = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.ProcessedBy);
-                if (request.StatusId == 2 && previousStatudId != 2)
+                // valido si el estado que viene es igual a atendido y que ademas de eso el estado previo
+                // sea diferente de atendido con esto se que el ticket no estaba asignado y lo asigno
+                if (request.StatusId == 2 && previousStatudId == 1)
                 {
                     var ticketAssigment = new TicketAssigment
                     {
@@ -294,6 +298,9 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                     await _context.SaveChangesAsync();
                 }
 
+                //valido que el estado previo sea igual a atendido y ademas el estado que recibo sea tambien igual a atendido
+                //con esto aseguro que se registren los documentos adjuntos con isTechSolution=false lo que me indica que el ticket aun no se ha finalizado
+                //y no registro adjuntos de una solucion tecnica
                 if (previousStatudId == 2 && request.StatusId == 2)
                 {
                     //Agregar adjuntos
@@ -318,9 +325,33 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                         }
                     }
                 }
+                //valido que el estado previo sea igual a atendido y que ademas el estado que viene sea igual a 'finalizado'
+                //esto me permite poder saber que el ticket se esta finalizando
 
                 if (previousStatudId == 2 && request.StatusId == 3)
                 {
+                    //Agregar adjuntos del usuario
+                    if (request.Attachments != null)
+                    {
+                        if (request.Attachments.Count > 0)
+                        {
+                            foreach (var file in request.Attachments)
+                            {
+                                var ticketAttachmentHistory = new TicketAttachmentHistory
+                                {
+                                    TicketHistoryId = statusHistory.Id,
+                                    FileName = file.FileName,
+                                    ContentType = file.ContentType,
+                                    FileData = file.FileData,
+                                    IsTechSolution = false,
+                                    CreatedAt = DateTime.Now
+                                };
+                                _context.TicketAttachmentHistories.Add(ticketAttachmentHistory);
+                            }
+                            await _context.SaveChangesAsync();
+                        }
+                    }
+                    //Agregar adjuntos de la solucion tecnica
                     if (request.AttachmentsTechSolution != null)
                     {
                         if (request.AttachmentsTechSolution.Count > 0)
@@ -343,7 +374,6 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                     }
 
                 }
-
                 await transaction.CommitAsync();
 
                 string firmaHtml = $@"
@@ -366,10 +396,18 @@ namespace SupportApi.Services.ServicesProcess.Tickets
 <p style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #555555;'>
     Nota: El enlace para restablecer su contraseña es válido por 2 horas.
 </p>";
-                string cuerpoTxt = $@"
+                string cuerpoTxt = "";
+                var sb = new StringBuilder();
+                string subject = "";
+                var cat = await _context.Categories.FirstOrDefaultAsync(c => c.Id == ticket.CategoryId);
+                //realizo validaciones para el envio de mensajeria
+
+                //1. Valido si el ticket se esta atendiendo
+                if (request?.StatusId == 2 && previousStatudId == 1)
+                {
+                    cuerpoTxt = $@"
 <html>
 <body>
-    <!-- Tabla para el degradado -->
     <table cellpadding='0' cellspacing='0'>
         <tr>
             <td>
@@ -385,13 +423,23 @@ namespace SupportApi.Services.ServicesProcess.Tickets
 <hr>
 <br>
         <tr>
-           <td>
-            <b>Título:</b> {CapitalizeFirstLetter(ticket.Title)}
+            <td>
+              <u><b>Información del ticket.</b></u>
             </td>
         </tr>
         <tr>
            <td>
-            <b>Descripción:</b> {CapitalizeFirstLetter(ticket.Description)}
+            <b>Título:</b> {CapitalizeFirstLetter(ticket?.Title ?? "")}
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Descripción:</b> {CapitalizeFirstLetter(ticket?.Description ?? "")}
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Categoría:</b> {CapitalizeFirstLetter(cat?.CategoryName ?? "")}
             </td>
         </tr>
     </table>
@@ -406,12 +454,214 @@ namespace SupportApi.Services.ServicesProcess.Tickets
 {mensajeConfidencialidad}
 </body>
 </html>";
+                    subject = "Ticket atendido";
+                    sb.AppendLine($"Su ticket es atendido por:");
+                    sb.AppendLine($"{request.ProcessedBy.ToLower()}");
+                    sb.AppendLine($"Ticket: {CapitalizeFirstLetter(ticket?.Title ?? "")}");
+                }
+                //2. valido que solo sea una respuesta al usuario
+                if (request?.StatusId == 2 && previousStatudId == 2)
+                {
+                    cuerpoTxt = $@"
+<html>
+<body>
+    <table cellpadding='0' cellspacing='0'>
+        <tr>
+            <td>
+              Respuesta: {request.Coment}
+            </td>
+        </tr>
+        <tr>
+            <td>
+              Fecha y hora: {DateTime.Now}
+            </td>
+        </tr>
+        <tr>
+            <td>
+              Atendido por: {request.ProcessedBy}
+            </td>
+        </tr
+<br>
+<hr>
+<br>
+        <tr>
+            <td>
+              <u><b>Información del ticket.</b></u>
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Título:</b> {CapitalizeFirstLetter(ticket?.Title ?? "")}
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Descripción:</b> {CapitalizeFirstLetter(ticket?.Description ?? "")}
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Categoría:</b> {CapitalizeFirstLetter(cat?.CategoryName ?? "")} 
+            </td>
+        </tr>
+    </table>
+<br>
+<br>
+<hr>
+<br>
+<br>
+{firmaHtml}
+<br>
+<br>
+{mensajeConfidencialidad}
+</body>
+</html>";
+                    subject = "Respuesta de soporte";
+                    sb.AppendLine($"Respuesta:");
+                    sb.AppendLine($"{CapitalizeFirstLetter(request?.Coment ?? "")}");
+                    sb.AppendLine($"Ticket: {CapitalizeFirstLetter(ticket?.Title ?? "")}");
+                    sb.AppendLine($"atte. {request?.ProcessedBy.ToLower()}");
+                }
+                //3. valido que el ticket se esta finalizando
+                if (request?.StatusId == 3)
+                {
+                    cuerpoTxt = $@"
+<html>
+<body>
+    <!-- Tabla para el degradado -->
+    <table cellpadding='0' cellspacing='0'>
+        <tr>
+            <td>
+              <u><b>Ticket Finalizado.</b></u>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              Respuesta: {request.Coment}
+            </td>
+        </tr>
+        <tr>
+            <td>
+              Fecha y hora: {DateTime.Now}
+            </td>
+        </tr>
+        <tr>
+            <td>
+              Atendido por: {request.ProcessedBy}
+            </td>
+        </tr
+<br>
+<hr>
+<br>
+        <tr>
+            <td>
+              <u><b>Información del ticket.</b></u>
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Título:</b> {CapitalizeFirstLetter(ticket?.Title ?? "")}
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Descripción:</b> {CapitalizeFirstLetter(ticket?.Description ?? "")}
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Categoría:</b> {CapitalizeFirstLetter(cat?.CategoryName ?? "")}
+            </td>
+        </tr>
+    </table>
+<br>
+<br>
+<hr>
+<br>
+<br>
+{firmaHtml}
+<br>
+<br>
+{mensajeConfidencialidad}
+</body>
+</html>";
+                    subject = "Ticket Finalizado";
+                    sb.AppendLine($"Ticket Finalizado:");
+                    sb.AppendLine($"{CapitalizeFirstLetter(request?.Coment ?? "")}");
+                    sb.AppendLine($"Ticket: {CapitalizeFirstLetter(ticket?.Title ?? "")}");
+                    sb.AppendLine($"atte. {request?.ProcessedBy.ToLower()}");
+                }
+                //4. valido que el ticket se esta devolviendo
+                if(request?.StatusId == 4)
+                {
+                    cuerpoTxt = $@"
+<html>
+<body>
+    <!-- Tabla para el degradado -->
+    <table cellpadding='0' cellspacing='0'>
+        <tr>
+            <td>
+              <u><b>Ticket Devuelto.</b></u>
+            </td>
+        </tr>
+        <tr>
+            <td>
+              Motivo: {request.Coment}
+            </td>
+        </tr>
+        <tr>
+            <td>
+              Fecha y hora: {DateTime.Now}
+            </td>
+        </tr>
+        <tr>
+            <td>
+              Atendido por: {request.ProcessedBy}
+            </td>
+        </tr
+<br>
+<hr>
+<br>
+        <tr>
+            <td>
+              <u><b>Información del ticket.</b></u>
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Título:</b> {CapitalizeFirstLetter(ticket?.Title ?? "")}
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Descripción:</b> {CapitalizeFirstLetter(ticket?.Description ?? "")}
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Categoría:</b> {CapitalizeFirstLetter(cat?.CategoryName ?? "")}
+            </td>
+        </tr>
+    </table>
+<br>
+<br>
+<hr>
+<br>
+<br>
+{firmaHtml}
+<br>
+<br>
+{mensajeConfidencialidad}
+</body>
+</html>";
+                    subject = "Ticket Devuelto";
+                    sb.AppendLine($"Ticket Devuelto:");
+                    sb.AppendLine($"Motivo: {CapitalizeFirstLetter(request?.Coment ?? "")}");
+                    sb.AppendLine($"Ticket: {CapitalizeFirstLetter(ticket?.Title ?? "")}");
+                    sb.AppendLine($"atte. {request?.ProcessedBy.ToLower()}");
+                }
+
                 //creo el mensaje para el movil
-                var sb = new StringBuilder();
-                sb.AppendLine($"Su ticket es atendido por:");
-                sb.AppendLine($"{request.ProcessedBy.ToLower()}");
-                sb.AppendLine($"Título: {CapitalizeFirstLetter(ticket.Title)}");
-                sb.AppendLine($"Descripcion: {CapitalizeFirstLetter(ticket.Description)}");
 
                 string smsMessage = sb.ToString();
 
@@ -434,8 +684,15 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                         }
                         if (user?.Email != null)
                         {
-                            // Enviar correo electrónico
-                            await SendEmailNormal(user.Email, cuerpoTxt);
+                            // Enviar correo electrónico realizando validaciones para enviar adjuntos
+                            if (request.Attachments != null)
+                            {
+                                await SendEmailAttachments(request, user.Email, cuerpoTxt, subject);
+                            }
+                            else
+                            {
+                                await SendEmailNormal(user.Email, cuerpoTxt, subject);
+                            }
                         }
                     });
                 }
@@ -446,6 +703,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
             }
             catch (Exception ex)
             {
+                await transaction.RollbackAsync();
                 jsonReturn = new
                 {
                     message = "Error: " + ex.Message,
@@ -561,6 +819,22 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 FileData = fileRecord.FileData
             };
         }
+        public async Task<TicketAttachments> GetFileMsgById(int id)
+        {
+            var fileRecord = await _context.TicketAttachmentHistories.FirstOrDefaultAsync(f => f.Id == id);
+            if (fileRecord == null)
+            {
+                return null;
+            }
+            return new TicketAttachments
+            {
+                Id = fileRecord.Id,
+                TicketID = 0,
+                FileName = fileRecord.FileName,
+                ContentType = fileRecord.ContentType,
+                FileData = fileRecord.FileData
+            };
+        }
         public async Task<IEnumerable<dynamic>> GetTicketHistory(int idTicket)
         {
             try
@@ -571,15 +845,24 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                            from ns in nsGroup.DefaultIfEmpty()
                            join ps in _context.Statuses on th.PreviousStatusId equals ps.Id into psGroup
                            from ps in psGroup.DefaultIfEmpty()
+                           join ta in _context.TicketAttachmentHistories on th.Id equals ta.TicketHistoryId into attachmentsGroup
                            select new
                            {
                                th.Id,
                                th.TicketId,
                                th.Coment,
+                               th.ComentSolution,
                                NewStatus = ns != null ? ns.StatusName : null,
                                PreviousStatus = ps != null ? ps.StatusName : null,
                                th.ProcessedBy,
                                th.ProcessedAt,
+                               Attachments = attachmentsGroup.Select(a => new
+                               {
+                                   a.Id,
+                                   a.FileName,
+                                   a.ContentType,
+                                   a.IsTechSolution
+                               }).ToList()
                            };
                 return await list.ToListAsync();
             }
@@ -589,12 +872,12 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 throw;
             }
         }
-        private async Task SendEmail(DtoTicket request, string email, string cuerpoTxt)
+        private async Task SendEmail(DtoTicket request, string email, string cuerpoTxt, string subject)
         {
             var dtoEmail = new DtoEmail
             {
                 To = email.Trim(),
-                Subject = "Nueva solicitud de soporte",
+                Subject = subject,
                 Body = cuerpoTxt,
                 Attachments = request.Attachments.Select(a => new EmailAttachment
                 {
@@ -605,12 +888,28 @@ namespace SupportApi.Services.ServicesProcess.Tickets
             };
             await _emailService.SendEmailAttachments(dtoEmail);
         }
-        private async Task SendEmailNormal(string email, string cuerpoTxt)
+        private async Task SendEmailAttachments(ProcessTicket request, string email, string cuerpoTxt, string subject)
+        {
+            var dtoEmail = new DtoEmail
+            {
+                To = email.Trim(),
+                Subject = subject,
+                Body = cuerpoTxt,
+                Attachments = request.Attachments.Select(a => new EmailAttachment
+                {
+                    FileName = a.FileName,
+                    FileData = a.FileData,
+                    ContentType = a.ContentType
+                }).ToList()
+            };
+            await _emailService.SendEmailAttachments(dtoEmail);
+        }
+        private async Task SendEmailNormal(string email, string cuerpoTxt, string subject)
         {
             var dtoEmail = new DtoEmail
             {
                 To = email,
-                Subject = "Ticket atendido",
+                Subject = subject,
                 Body = cuerpoTxt,
             };
             await _emailService.SendEmail(dtoEmail);

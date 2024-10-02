@@ -359,6 +359,9 @@ public partial class SupportPilarhContext : DbContext
             entity.Property(e => e.Coment)
                 .HasMaxLength(500)
                 .HasColumnName("coment");
+            entity.Property(e => e.ComentSolution)
+                .HasMaxLength(500)
+                .HasColumnName("comentSolution");
             entity.Property(e => e.ProcessedAt).HasColumnType("datetime");
             entity.Property(e => e.ProcessedBy).HasMaxLength(120);
             entity.Property(e => e.TicketId).HasColumnName("ticketId");

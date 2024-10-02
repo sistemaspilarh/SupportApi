@@ -28,6 +28,7 @@
         public int TicketId { get; set; } = 0;
         public int StatusId { get; set; } = 0;
         public string Coment { get; set; } = string.Empty;
+        public string ComentSolution { get; set; } = string.Empty;
         public DateTime ProcessedAt { get; set; } = DateTime.MinValue;
         public string ProcessedBy { get; set; } = string.Empty;
         public List<TicketAttachments> Attachments { get; set; } = new List<TicketAttachments>();

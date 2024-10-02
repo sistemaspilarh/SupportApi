@@ -159,5 +159,16 @@ namespace SupportApi.Controllers
 
             return File(fileDto.FileData, fileDto.ContentType, fileDto.FileName);
         }
+        [HttpGet("DownloadFileMsg/{id}")]
+        public async Task<IActionResult> DownloadFileMsg(int id)
+        {
+            var fileDto = await _serviceTicket.GetFileMsgById(id);
+            if (fileDto == null)
+            {
+                return NotFound();
+            }
+
+            return File(fileDto.FileData, fileDto.ContentType, fileDto.FileName);
+        }
     }
 }

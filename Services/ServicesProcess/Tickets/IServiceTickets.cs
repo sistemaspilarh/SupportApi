@@ -11,5 +11,6 @@ namespace SupportApi.Services.ServicesProcess.Tickets
         Task<IEnumerable<dynamic>> GetTickestListAll();
         Task<IEnumerable<dynamic>> GetTicketHistory(int idTicket);
         Task<TicketAttachments> GetFileById(int id);
+        Task<TicketAttachments> GetFileMsgById(int id);
     }
 }
