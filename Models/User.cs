@@ -7,21 +7,25 @@ public partial class User
 {
     public int Id { get; set; }
 
-    public int? BranchId { get; set; }
+    public int BranchId { get; set; }
 
-    public string? Email { get; set; }
+    public string Email { get; set; } = null!;
 
-    public string? Hash { get; set; }
+    public string Hash { get; set; } = null!;
 
-    public string? FirstName { get; set; }
+    public string FirstName { get; set; } = null!;
 
-    public string? LastName { get; set; }
+    public string LastName { get; set; } = null!;
 
     public string? CellPhone { get; set; }
 
-    public bool? State { get; set; }
+    public bool State { get; set; }
 
-    public bool? Recent { get; set; }
+    public bool Recent { get; set; }
+
+    public string UserName { get; set; } = null!;
+
+    public string? Ip { get; set; }
 
     public DateTime? CreatedAt { get; set; }
 
@@ -31,7 +35,7 @@ public partial class User
 
     public string? UpdatedUser { get; set; }
 
-    public virtual Branch? Branch { get; set; }
+    public virtual Branch Branch { get; set; } = null!;
 
     public virtual ICollection<Branch> BranchCreatedUserNavigations { get; set; } = new List<Branch>();
 

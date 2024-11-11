@@ -55,7 +55,6 @@ C:\Sources\repos\SupportApi\bin\Release\net8.0\System.Security.Cryptography.Prot
 C:\Sources\repos\SupportApi\bin\Release\net8.0\System.Security.Permissions.dll
 C:\Sources\repos\SupportApi\bin\Release\net8.0\System.ServiceModel.Duplex.dll
 C:\Sources\repos\SupportApi\bin\Release\net8.0\System.ServiceModel.Primitives.dll
-C:\Sources\repos\SupportApi\bin\Release\net8.0\System.Text.Json.dll
 C:\Sources\repos\SupportApi\bin\Release\net8.0\System.Windows.Extensions.dll
 C:\Sources\repos\SupportApi\bin\Release\net8.0\cs\Microsoft.CodeAnalysis.resources.dll
 C:\Sources\repos\SupportApi\bin\Release\net8.0\de\Microsoft.CodeAnalysis.resources.dll
@@ -158,3 +157,15 @@ C:\Sources\repos\SupportApi\obj\Release\net8.0\ref\SupportApi.dll
 C:\Sources\repos\SupportApi\obj\Release\net8.0\SupportApi.sourcelink.json
 C:\Sources\repos\SupportApi\bin\Release\net8.0\InteractuaMovil.ContactoSms.Api.dll
 C:\Sources\repos\SupportApi\bin\Release\net8.0\InteractuaMovil.ContactoSms.Api.pdb
+C:\Sources\repos\SupportApi\bin\Release\net8.0\Serilog.dll
+C:\Sources\repos\SupportApi\bin\Release\net8.0\Serilog.AspNetCore.dll
+C:\Sources\repos\SupportApi\bin\Release\net8.0\Serilog.Extensions.Hosting.dll
+C:\Sources\repos\SupportApi\bin\Release\net8.0\Serilog.Extensions.Logging.dll
+C:\Sources\repos\SupportApi\bin\Release\net8.0\Serilog.Formatting.Compact.dll
+C:\Sources\repos\SupportApi\bin\Release\net8.0\Serilog.Settings.Configuration.dll
+C:\Sources\repos\SupportApi\bin\Release\net8.0\Serilog.Sinks.Console.dll
+C:\Sources\repos\SupportApi\bin\Release\net8.0\Serilog.Sinks.Debug.dll
+C:\Sources\repos\SupportApi\bin\Release\net8.0\Serilog.Sinks.File.dll
+C:\Sources\repos\SupportApi\bin\Release\net8.0\Serilog.Sinks.MSSqlServer.dll
+C:\Sources\repos\SupportApi\bin\Release\net8.0\System.ClientModel.dll
+C:\Sources\repos\SupportApi\bin\Release\net8.0\System.Formats.Asn1.dll

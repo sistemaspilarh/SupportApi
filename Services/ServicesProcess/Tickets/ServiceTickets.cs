@@ -6,20 +6,61 @@ using SupportApi.Services.EmailService;
 using SupportApi.Services.SmsService;
 using SupportApi.Services.ProcessQueue;
 using System.Text;
-using System.Security.Cryptography.X509Certificates;
+using Microsoft.Identity.Client;
+using System.Linq;
 
 namespace SupportApi.Services.ServicesProcess.Tickets
 {
-    public class ServiceTickets(SupportPilarhContext context, IEmailService emailService, ISmsService smsService, IBackgroundProcess taskQueue) : IServiceTickets
+    public class ServiceTickets : IServiceTickets
     {
-        private readonly SupportPilarhContext _context = context;
-        private readonly IEmailService _emailService = emailService;
-        private readonly ISmsService _smsService = smsService;
-        private readonly IBackgroundProcess _taskQueue = taskQueue;
+        private readonly SupportPilarhContext _context;
+        private readonly IEmailService _emailService;
+        private readonly ISmsService _smsService;
+        private readonly IBackgroundProcess _taskQueue;
+        private readonly ILogger<ServiceTickets> _logger;
+
+        public ServiceTickets(SupportPilarhContext context, IEmailService emailService, ISmsService smsService, IBackgroundProcess taskQueue, ILogger<ServiceTickets> logger)
+        {
+            _context = context;
+            _emailService = emailService;
+            _smsService = smsService;
+            _taskQueue = taskQueue;
+            _logger = logger;
+        }
+
+        private readonly string firmaHtml = $@"
+<table style='font-family: Segoe UI, Arial, sans-serif; font-size: 14px; color: #000000; border-radius: 20px; background-color: #f0f0f0; padding: 5px;'>
+    <tr>
+        <td style='padding: 10px;'>
+            <p style='font-weight: bold; margin: 0; font-size: 16px;'>INFORMÁTICA</p>
+            <p style='margin: 0;'>PILARH OPDF</p> 
+            <p style='margin: 5px 0;'>Correo Electrónico: <a href='mailto:sistemas@pilarh-opdf.org' style='color: #1a0dab;'>sistemas@pilarh-opdf.org</a></p> 
+            <p style='margin: 5px 0;  font-weight: bold;'>Teléfonos:</p>
+            <ul style='list-style-type: none; padding-left: 0; margin: 5px 0;'>
+                <li style='margin: 0;'>+504-2662-3548</li>
+                <li style='margin: 0;'>+504-2662-5758</li>
+                <li style='margin: 0;'>+504-2662-5663</li>
+                <li style='margin: 0;'>+504-2662-2749</li>
+                <li style='margin: 0;'>+504-2662-0723</li>
+            </ul>
+            <p style='margin: 5px 0; font-weight: bold;'>Extensiones:</p>
+            <ul style='list-style-type: none; padding-left: 0; margin: 5px 0;'>
+                <li style='margin: 0;'>Ext: 107</li>
+                <li style='margin: 0;'>Ext: 108</li>
+            </ul>
+        </td>
+    </tr>
+</table>";
+        private readonly string mensajeConfidencialidad = @"
+<p style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #555555;'>
+    Este mensaje y sus archivos adjuntos pueden contener información confidencial de PILARH OPDF. 
+    Si usted no es el destinatario previsto, por favor notifíquenos de inmediato y elimine este mensaje. 
+    Cualquier uso no autorizado de su contenido está prohibido.
+</p>";
 
         public async Task<ActionResult<object>> CreateTicket(DtoTicket request)
         {
-            object jsonReturn;
+            var response = new CreateTicketResponseDto();
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
@@ -27,7 +68,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 {
                     CreatedUser = request.CreatedUser,
                     CategoryId = request.CategoryID,
-                    Title = request.Title,
+                    Title = request.Title.Trim().ToUpper(),
                     Description = request.Description.Trim().ToUpper(),
                     StatusId = request.StatusId,
                     CreatedAt = DateTime.Now,
@@ -94,26 +135,6 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                                  priority = fc.Category.Priority.PriorityName,
                                  cellPhone = u.CellPhone,
                              }).ToList();
-                string firmaHtml = $@"
-<table style='font-family: Segoe UI, Arial, sans-serif; font-size: 14px; color: #000000; border-radius: 20px; background-color: #f0f0f0; padding: 5px;'>
-    <tr>
-        <td style='padding: 5px;'>
-            <p style='font-weight: bold; margin: 0;'>INFORMÁTICA</p>
-            <p style='margin: 0;'>PILARH OPDF</p> 
-            <p style='margin: 0;'>Correo Electrónico: <a href='mailto:sistemas@pilarh-opdf.org' style='color: #1a0dab;'>sistemas@pilarh-opdf.org</a></p> 
-            <p style='margin: 0;'>Teléfono: +504-9971-4071</p>
-        </td>
-    </tr>
-</table>";
-                string mensajeConfidencialidad = @"
-<p style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #555555;'>
-    Este mensaje y sus archivos adjuntos pueden contener información confidencial de PILARH OPDF. 
-    Si usted no es el destinatario previsto, por favor notifíquenos de inmediato y elimine este mensaje. 
-    Cualquier uso no autorizado de su contenido está prohibido.
-</p>
-<p style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #555555;'>
-    Nota: El enlace para restablecer su contraseña es válido por 2 horas.
-</p>";
                 var user = users.FirstOrDefault();
                 var userFrom = _context.Users.Where(u => u.Id == request.CreatedUser).Include(u => u.Branch).FirstOrDefault();
                 var uniqueContacts = users
@@ -215,34 +236,33 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                         });
                     }
                     await transaction.CommitAsync();
-                    jsonReturn = new { message = "Se registró con éxito", code = 200 };
-                    return jsonReturn;
+                    // Respuesta exitosa
+                    response.Message = "Se registró con éxito";
+                    response.Code = 200;
+                    _logger.LogInformation("Informativo - Método: {MethodName} - Se creó con éxito el ticket con id: {idTicket}", nameof(CreateTicket), ticket.Id);
+                    return response;
                 }
                 else
                 {
                     await transaction.RollbackAsync();
-                    jsonReturn = new
-                    {
-                        message = "Error: " + "No existe personal asignado para esta categoria. Comuniquese con el área encargada.",
-                        code = 400
-                    };
-                    return jsonReturn;
+                    response.Message = "Error creando el ticket";
+                    response.Code = 400;
+                    _logger.LogWarning("Método: {MethodName} - Error creando el ticket para el usuario: {UserAssigned} , no se encontraron usuarios asignados para procesar la categoría del ticket. Categoría: {CatName}", nameof(CreateTicket), userFrom?.Email, user?.Cat);
+                    return response;
                 }
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                jsonReturn = new
-                {
-                    message = "Error: " + ex.Message,
-                    code = 400
-                };
-                return jsonReturn;
+                response.Message = "Error creando el ticket.";
+                response.Code = 400;
+                _logger.LogError("Método: {MethodName} - Error creando el ticket. Error: {exMessage}", nameof(CreateTicket), ex.Message.ToString());
+                return response;
             }
         }
         public async Task<ActionResult<object>> ProcessTicket(ProcessTicket request)
         {
-            object jsonReturn;
+            var response = new CreateTicketResponseDto();
 
             using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -252,15 +272,16 @@ namespace SupportApi.Services.ServicesProcess.Tickets
 
                 if (ticket == null)
                 {
-                    jsonReturn = new
-                    {
-                        message = "Ticket no encontrado.",
-                        code = 400
-                    };
-                    return jsonReturn;
+                    await transaction.RollbackAsync();
+                    response.Message = "Error creando el ticket";
+                    response.Code = 400;
+                    _logger.LogError("Método: {MethodName} - Error procesando el ticket, no se encontro información del ticket. ID del ticket: {idTicket}", nameof(ProcessTicket), request.TicketId);
+                    return response;
                 }
                 //Estado anterior
                 int? previousStatudId = ticket.StatusId;
+                var previousStatus = await _context.Statuses.FirstOrDefaultAsync(s => s.Id == previousStatudId);
+                var newStatus = await _context.Statuses.FirstOrDefaultAsync(s => s.Id == request.StatusId);
 
                 //Actualizar al nuevo estado
                 ticket.StatusId = request.StatusId;
@@ -375,33 +396,11 @@ namespace SupportApi.Services.ServicesProcess.Tickets
 
                 }
                 await transaction.CommitAsync();
-
-                string firmaHtml = $@"
-<table style='font-family: Segoe UI, Arial, sans-serif; font-size: 14px; color: #000000; border-radius: 20px; background-color: #f0f0f0; padding: 5px;'>
-    <tr>
-        <td style='padding: 5px;'>
-            <p style='font-weight: bold; margin: 0;'>INFORMÁTICA</p>
-            <p style='margin: 0;'>PILARH OPDF</p> 
-            <p style='margin: 0;'>Correo Electrónico: <a href='mailto:sistemas@pilarh-opdf.org' style='color: #1a0dab;'>sistemas@pilarh-opdf.org</a></p> 
-            <p style='margin: 0;'>Teléfono: +504-9971-4071</p>
-        </td>
-    </tr>
-</table>";
-                string mensajeConfidencialidad = @"
-<p style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #555555;'>
-    Este mensaje y sus archivos adjuntos pueden contener información confidencial de PILARH OPDF. 
-    Si usted no es el destinatario previsto, por favor notifíquenos de inmediato y elimine este mensaje. 
-    Cualquier uso no autorizado de su contenido está prohibido.
-</p>
-<p style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #555555;'>
-    Nota: El enlace para restablecer su contraseña es válido por 2 horas.
-</p>";
                 string cuerpoTxt = "";
                 var sb = new StringBuilder();
                 string subject = "";
                 var cat = await _context.Categories.FirstOrDefaultAsync(c => c.Id == ticket.CategoryId);
                 //realizo validaciones para el envio de mensajeria
-
                 //1. Valido si el ticket se esta atendiendo
                 if (request?.StatusId == 2 && previousStatudId == 1)
                 {
@@ -592,7 +591,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                     sb.AppendLine($"atte. {request?.ProcessedBy.ToLower()}");
                 }
                 //4. valido que el ticket se esta devolviendo
-                if(request?.StatusId == 4)
+                if (request?.StatusId == 4)
                 {
                     cuerpoTxt = $@"
 <html>
@@ -672,7 +671,6 @@ namespace SupportApi.Services.ServicesProcess.Tickets
 
                 if (user != null)
                 {
-
                     // Agregar tareas de envío de mensajes y correos a la cola
                     _taskQueue.EnqueueTask(async token =>
                     {
@@ -697,21 +695,396 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                     });
                 }
 
-
-                jsonReturn = new { message = "Se registró con éxito", code = 200 };
-                return jsonReturn;
+                response.Message = "Se registró con éxito";
+                response.Code = 200;
+                _logger.LogInformation("Informativo - Método: {MethodName} - Se procesó con éxito el ticket con id: {idTicket} - Estado previo: {prevStatus} - Estado nuevo: {newStatus}", nameof(ProcessTicket), request?.TicketId, previousStatus?.StatusName, newStatus?.StatusName);
+                return response;
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                jsonReturn = new
-                {
-                    message = "Error: " + ex.Message,
-                    code = 400
-                };
-                return jsonReturn;
+                response.Message = "Error creando el ticket";
+                response.Code = 400;
+                _logger.LogError("Método: {MethodName} - Error procesando el ticket - ID del ticket: {idTicket} - Error: {exMessage}", nameof(ProcessTicket), request.TicketId, ex.Message.ToString());
+                return response;
             }
 
+        }
+        public async Task<ActionResult<object>> ReasignTicket(int idTicket, int idNewUser, string user)
+        {
+            var response = new CreateTicketResponseDto();
+            try
+            {
+                var ticketAssigment = await _context.TicketAssigments.FirstOrDefaultAsync(ta => ta.TicketId == idTicket);
+                if (ticketAssigment != null)
+                {
+                    ticketAssigment.UserId = idNewUser;
+                    await _context.SaveChangesAsync();
+
+                    //obtengo el correo del usuaro nuevo y la info del ticket
+                    var ticket = await _context.Tickets.FindAsync(idTicket);
+                    if (ticket != null)
+                    {
+                        var userFrom = _context.Users.Where(u => u.Id == ticket.CreatedUser).Include(u => u.Branch).FirstOrDefault();
+                        var newUser = await _context.Users.FindAsync(idNewUser);
+
+                        string cuerpoTxt = $@"
+<html>
+<body>
+    <!-- Tabla para el degradado -->
+    <table cellpadding='0' cellspacing='0'>
+        <tr>
+            <td>
+              Se le ha reasignado un nuevo ticket:
+            </td>
+        </tr>
+        <tr>
+            <td>
+              Procesado por: {user}
+            </td>
+        </tr>
+<br>
+<hr>
+<br>
+        <tr>
+           <td>
+            <b>Título:</b> {CapitalizeFirstLetter(ticket.Title ?? "N/A")}
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Descripción:</b> {CapitalizeFirstLetter(ticket.Description ?? "N/A")}
+            </td>
+        </tr>
+<br>
+<hr>
+<br>
+        <tr>
+           <td>
+            <b>Usuario:</b> {userFrom?.FirstName} {userFrom?.LastName}
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Oficina:</b> {userFrom?.Branch?.BranchName}
+            </td>
+        </tr>
+    </table>
+<br>
+<br>
+<hr>
+<br>
+<br>
+{firmaHtml}
+<br>
+<br>
+{mensajeConfidencialidad}
+</body>
+</html>";
+                        string cuerpoToUserTxt = $@"
+<html>
+<body>
+    <!-- Tabla para el degradado -->
+    <table cellpadding='0' cellspacing='0'>
+        <tr>
+            <td>
+              Su ticket ahora esta siendo atendido por: {newUser?.Email ?? "N/A"}
+            </td>
+        </tr>
+    </table>
+<br>
+<br>
+<hr>
+<br>
+<br>
+{firmaHtml}
+<br>
+<br>
+{mensajeConfidencialidad}
+</body>
+</html>";
+                        //creo el mensaje para el movil
+                        var sb = new StringBuilder();
+                        sb.AppendLine($"Se le ha reasignado un ticket:");
+                        sb.AppendLine($"Titulo: {CapitalizeFirstLetter(ticket.Title ?? "N/A")}");
+                        sb.AppendLine($"Descripcion: {CapitalizeFirstLetter(ticket.Description ?? "N/A")}");
+                        sb.AppendLine($"Usuario: {newUser?.Email}");
+                        sb.AppendLine($"Oficina: {newUser?.Branch?.BranchName}");
+
+                        var sbToUser = new StringBuilder();
+                        sbToUser.AppendLine($"Su ticket ahora esta siendo atendido por:");
+                        sbToUser.AppendLine($"{CapitalizeFirstLetter(newUser?.Email ?? "N/A")}");
+
+                        string smsMessage = sb.ToString();
+                        string smsToUser = sbToUser.ToString();
+
+                        string codigoPais = "504";
+
+                        if (newUser != null)
+                        {
+                            string cellPhone = codigoPais + newUser.CellPhone;
+                            string cellPhoneUser = codigoPais + userFrom?.CellPhone;
+                            // Agregar tareas de envío de mensajes y correos a la cola
+                            _taskQueue.EnqueueTask(async token =>
+                            {
+                                // Enviar SMS
+                                await SendSms(cellPhone, smsMessage);
+                                await SendSms(cellPhoneUser, smsToUser);
+
+                                // Enviar correo electrónico
+                                await SendEmailNormal(newUser.Email, cuerpoTxt, "Reasignación de Ticket");
+                                await SendEmailNormal(userFrom?.Email ?? "", cuerpoToUserTxt, "Reasignación de Ticket");
+                            });
+                        }
+                    }
+                    response.Message = "Se reasignó con éxito";
+                    response.Code = 200;
+                    return response;
+                } else
+                {
+                    response.Message = "No se puede reasignar si no hay usuario asignado.";
+                    response.Code = 400;
+                    return response;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Método: {MethodName} - Error reasignando el ticket: {idTicket} | Procesado por: {user} - Error: {exMessage}", nameof(ReasignTicket), idTicket, user, ex.Message.ToString());
+                response.Message = "Error: " + ex.Message;
+                response.Code = 400;
+                return response;
+            }
+        }
+        public async Task<ActionResult<object>> CreateManualTicket(DtoManualTicket request)
+        {
+            var response = new CreateTicketResponseDto();
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+
+                // Validaciones preliminares
+                if (string.IsNullOrEmpty(request.UserAttendId.ToString()) || string.IsNullOrEmpty(request.SubCatId.ToString()) ||
+                    string.IsNullOrEmpty(request.Title) || string.IsNullOrEmpty(request.Description))
+                {
+                    response.Message = "Faltan campos obligatorios";
+                    response.Code = 400;
+                    return response;
+                }
+
+                var ticket = new Ticket
+                {
+                    CreatedUser = request.UserAttendId,
+                    CategoryId = request.SubCatId,
+                    Title = request.Title.Trim().ToUpper(),
+                    Description = request.Description.Trim().ToUpper(),
+                    StatusId = 5,
+                    CreatedAt = DateTime.Now,
+                };
+                _context.Tickets.Add(ticket);
+                await _context.SaveChangesAsync();
+                //Agregar adjuntos del usuario (si existen)
+                if (request.AttachmentsUser?.Count > 0)
+                {
+                    foreach (var file in request.AttachmentsUser)
+                    {
+                        var ticketAttachment = new TicketAttachment
+                        {
+                            TicketId = ticket.Id,
+                            FileName = file.FileName,
+                            ContentType = file.ContentType,
+                            FileData = file.FileData,
+                            CreatedAt = DateTime.Now
+                        };
+                        _context.TicketAttachments.Add(ticketAttachment);
+                    }
+                    await _context.SaveChangesAsync();
+                }
+                // Guardar el historial de estado (Ingresado)
+                await AddTicketStatusHistory(ticket.Id, request.Description.Trim().ToUpper(), 1, null, request.ProcessedBy);
+                // Guardar el siguiente estado (Atendido)
+                await AddTicketStatusHistory(ticket.Id, $"Ticket atendido por {request.UserAttendEmail}", 2, 1, request.ProcessedBy);
+                // Guardar el estado final (Finalizado)
+                var finalTicketHistory = await AddTicketStatusHistory(ticket.Id, request.UserResponse.Trim().ToUpper(), 3, 2, request.ProcessedBy);
+                //agrego adjuntos que van en la finalizacion del ticket
+                if (request.AttachmentsSolution?.Count > 0)
+                {
+                    foreach (var file in request.AttachmentsSolution)
+                    {
+                        var ticketAttachmentHistory = new TicketAttachmentHistory
+                        {
+                            TicketHistoryId = finalTicketHistory.Id,
+                            FileName = file.FileName,
+                            ContentType = file.ContentType,
+                            FileData = file.FileData,
+                            IsTechSolution = false,
+                            CreatedAt = DateTime.Now
+                        };
+                        _context.TicketAttachmentHistories.Add(ticketAttachmentHistory);
+                    }
+                    await _context.SaveChangesAsync();
+                }
+
+                //por ultimo lleno la tabla donde se asigna al usuario que atiende
+                var userAssigned = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.ProcessedBy);
+                if (userAssigned != null)
+                {
+                    var ticketAssigment = new TicketAssigment
+                    {
+                        TicketId = ticket.Id,
+                        UserId = userAssigned.Id,
+                        State = true,
+                        CreatedAt = DateTime.Now,
+                        CreatedUser = request.ProcessedBy
+                    };
+                    _context.TicketAssigments.Add(ticketAssigment);
+                    await _context.SaveChangesAsync();
+                }
+
+
+                var Cat = await _context.Categories.FirstOrDefaultAsync(c => c.Id == request.SubCatId);
+
+                //Mensaje para el usuario
+                string cuerpoTxt = $@"
+<html>
+<body>
+    <table cellpadding='0' cellspacing='0'>
+        <tr>
+            <td>
+              Se ha registrado una solicitud de soporte.
+            </td>
+        </tr>
+<br>
+<hr>
+<br>
+        <tr>
+            <td>
+              Descripción: {request.Description}
+            </td>
+        </tr>
+        <tr>
+            <td>
+              Respuesta: {request.UserResponse}
+            </td>
+        </tr>
+        <tr>
+            <td>
+              Fecha y hora: {DateTime.Now}
+            </td>
+        </tr>
+        <tr>
+            <td>
+              Atendido por: {request.ProcessedBy}
+            </td>
+        </tr
+<br>
+<hr>
+<br>
+        <tr>
+            <td>
+              <u><b>Información del ticket.</b></u>
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Título:</b> {CapitalizeFirstLetter(ticket?.Title ?? "")}
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Descripción:</b> {CapitalizeFirstLetter(ticket?.Description ?? "")}
+            </td>
+        </tr>
+        <tr>
+           <td>
+            <b>Categoría:</b> {CapitalizeFirstLetter(Cat?.CategoryName ?? "")} 
+            </td>
+        </tr>
+    </table>
+<br>
+<br>
+<hr>
+<br>
+<br>
+{firmaHtml}
+<br>
+<br>
+{mensajeConfidencialidad}
+</body>
+</html>";
+                var sb = new StringBuilder();
+                string subject = "Registro de soporte";
+                sb.AppendLine($"Se registro un nuevo ticket:");
+                sb.AppendLine($"Ticket: {CapitalizeFirstLetter(ticket?.Title ?? "")}");
+                sb.AppendLine($"{CapitalizeFirstLetter(request?.Description ?? "")}");
+                sb.AppendLine($"Respuesta: ");
+                sb.AppendLine($"{CapitalizeFirstLetter(request.UserResponse)}");
+                sb.AppendLine($"Atte. {request?.ProcessedBy.ToLower()}");
+
+                string smsMessage = sb.ToString();
+
+                string codigoPais = "504";
+
+                //find users administrators and operatives
+                var users = (from u in _context.Users
+                             join ur in _context.UserRoles on u.Id equals ur.UserId
+                             join r in _context.Roles on ur.RoleId equals r.Id
+                             where u.State == true
+                             && (r.RolName == "Administrador" || r.RolName == "Operativo") //Filtro por roles a los usuarios que les tiene que llegar el correo
+                             select new
+                             {
+                                 u.Email,
+                                 u.FirstName,
+                                 u.CellPhone,
+                                 cellPhone = u.CellPhone,
+                             }).ToList();
+
+                var uniqueContacts = users
+                   .Select(u => new { u.Email, u.CellPhone })
+                   .Distinct()
+                   .ToList();
+
+                if (uniqueContacts.Count > 0)
+                {
+                    foreach (var item in uniqueContacts)
+                    {
+                        string cellPhone = codigoPais + item.CellPhone;
+                        // Agregar tareas de envío de mensajes y correos a la cola
+                        _taskQueue.EnqueueTask(async token =>
+                        {
+                            // Enviar SMS
+                            await SendSms(cellPhone, smsMessage);
+
+                            // Enviar correo electrónico
+                            await SendEmailTM(request, item.Email, cuerpoTxt, subject);
+                        });
+                    }
+                    await transaction.CommitAsync();
+                    // Respuesta exitosa
+                    response.Message = "Se registró con éxito";
+                    response.Code = 200;
+                    _logger.LogInformation("Informativo - Método: {MethodName} - Se registró con éxito el ticket con id: {idTicket} - Procesa: {processedBy}", nameof(CreateManualTicket), ticket?.Id, request?.ProcessedBy);
+                    return response;
+                }
+                else
+                {
+                    await transaction.RollbackAsync();
+                    response.Message = "Error registrando el ticket";
+                    response.Code = 400;
+                    _logger.LogWarning("Método: {MethodName} - Error registrando el ticket para el usuario: {UserAssigned} , no se encontraron usuarios con rol administradores u operativos", nameof(CreateManualTicket), request?.UserAttendEmail);
+                    return response;
+                }
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+
+                response.Message = "Ocurrió un error durante el registro del ticket";
+                response.Code = 500;
+                _logger.LogError("Método: {MethodName} - Error registrando el ticket - Usuario: {userEmail} - Error: {exMessage}", nameof(CreateManualTicket), request.UserAttendEmail, ex.Message.ToString());
+                return response;
+            }
         }
         public async Task<IEnumerable<dynamic>> GetTicketsList(int userId)
         {
@@ -755,7 +1128,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
+                _logger.LogError("Método: {MethodName} - Error obteniendo lista de tickets - Error: {exMessage}", nameof(GetTicketsList), ex.Message.ToString());
                 throw;
             }
         }
@@ -799,41 +1172,73 @@ namespace SupportApi.Services.ServicesProcess.Tickets
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
+                _logger.LogError("Método: {MethodName} - Error obteniendo lista de tickets - Error: {exMessage}", nameof(GetTickestListAll), ex.Message.ToString());
+                throw;
+            }
+        }
+        public async Task<IEnumerable<dynamic>> GetUserListAdmin()
+        {
+            var response = new CreateTicketResponseDto();
+            try
+            {
+                var usersAdmn = await _context.Users
+                    .Where(u => u.UserRoleUsers.Any(ur => ur.Role.RolName == "Administrador" || ur.Role.RolName == "Operativo"))
+                    .ToListAsync();
+                return usersAdmn;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Método: {MethodName} - Error obteniendo la lista de usuarios para reasignar. - Error: {exMessage}", nameof(GetUserListAdmin), ex.Message.ToString());
                 throw;
             }
         }
         public async Task<TicketAttachments> GetFileById(int id)
         {
-            var fileRecord = await _context.TicketAttachments.FirstOrDefaultAsync(f => f.Id == id);
-            if (fileRecord == null)
+            try
             {
-                return null;
+                var fileRecord = await _context.TicketAttachments.FirstOrDefaultAsync(f => f.Id == id);
+                if (fileRecord == null)
+                {
+                    return null;
+                }
+                return new TicketAttachments
+                {
+                    Id = fileRecord.Id,
+                    TicketID = fileRecord.TicketId,
+                    FileName = fileRecord.FileName,
+                    ContentType = fileRecord.ContentType,
+                    FileData = fileRecord.FileData
+                };
             }
-            return new TicketAttachments
+            catch (Exception ex)
             {
-                Id = fileRecord.Id,
-                TicketID = fileRecord.TicketId,
-                FileName = fileRecord.FileName,
-                ContentType = fileRecord.ContentType,
-                FileData = fileRecord.FileData
-            };
+                _logger.LogError("Método: {MethodName} - Error obteniendo lista de archivos - Error: {exMessage}", nameof(GetFileById), ex.Message.ToString());
+                throw;
+            }
         }
         public async Task<TicketAttachments> GetFileMsgById(int id)
         {
-            var fileRecord = await _context.TicketAttachmentHistories.FirstOrDefaultAsync(f => f.Id == id);
-            if (fileRecord == null)
+            try
             {
-                return null;
+                var fileRecord = await _context.TicketAttachmentHistories.FirstOrDefaultAsync(f => f.Id == id);
+                if (fileRecord == null)
+                {
+                    return null;
+                }
+                return new TicketAttachments
+                {
+                    Id = fileRecord.Id,
+                    TicketID = 0,
+                    FileName = fileRecord.FileName,
+                    ContentType = fileRecord.ContentType,
+                    FileData = fileRecord.FileData
+                };
             }
-            return new TicketAttachments
+            catch (Exception ex)
             {
-                Id = fileRecord.Id,
-                TicketID = 0,
-                FileName = fileRecord.FileName,
-                ContentType = fileRecord.ContentType,
-                FileData = fileRecord.FileData
-            };
+                _logger.LogError("Método: {MethodName} - Error obteniendo lista de archivos - Error: {exMessage}", nameof(GetFileMsgById), ex.Message.ToString());
+                throw;
+            }
         }
         public async Task<IEnumerable<dynamic>> GetTicketHistory(int idTicket)
         {
@@ -856,6 +1261,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                                PreviousStatus = ps != null ? ps.StatusName : null,
                                th.ProcessedBy,
                                th.ProcessedAt,
+                               ns.Orden,
                                Attachments = attachmentsGroup.Select(a => new
                                {
                                    a.Id,
@@ -868,60 +1274,121 @@ namespace SupportApi.Services.ServicesProcess.Tickets
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
+                _logger.LogError("Método: {MethodName} - Error obteniendo el historial del ticket con id: {idTicket} - Error: {exMessage}", nameof(GetTicketHistory), idTicket, ex.Message.ToString());
                 throw;
             }
         }
         private async Task SendEmail(DtoTicket request, string email, string cuerpoTxt, string subject)
         {
-            var dtoEmail = new DtoEmail
+            try
             {
-                To = email.Trim(),
-                Subject = subject,
-                Body = cuerpoTxt,
-                Attachments = request.Attachments.Select(a => new EmailAttachment
+                var dtoEmail = new DtoEmail
                 {
-                    FileName = a.FileName,
-                    FileData = a.FileData,
-                    ContentType = a.ContentType
-                }).ToList()
-            };
-            await _emailService.SendEmailAttachments(dtoEmail);
+                    To = email.Trim(),
+                    Subject = subject,
+                    Body = cuerpoTxt,
+                    Attachments = request.Attachments.Select(a => new EmailAttachment
+                    {
+                        FileName = a.FileName,
+                        FileData = a.FileData,
+                        ContentType = a.ContentType
+                    }).ToList()
+                };
+                await _emailService.SendEmailAttachments(dtoEmail);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Método: {MethodName} - Error enviando correo a la direccion {email} - Error: {exMessage}", nameof(SendEmail), email, ex.Message.ToString());
+                throw;
+            }
+
+        }
+        private async Task SendEmailTM(DtoManualTicket request, string email, string cuerpoTxt, string subject)
+        {
+            try
+            {
+                var dtoEmail = new DtoEmail
+                {
+                    To = email.Trim(),
+                    Subject = subject,
+                    Body = cuerpoTxt,
+                    Attachments = request.AttachmentsUser.Select(a => new EmailAttachment
+                    {
+                        FileName = a.FileName,
+                        FileData = a.FileData,
+                        ContentType = a.ContentType
+                    }).ToList()
+                };
+                await _emailService.SendEmailAttachments(dtoEmail);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Método: {MethodName} - Error enviando correo a la direccion {email} - Error: {exMessage}", nameof(SendEmail), email, ex.Message.ToString());
+                throw;
+            }
+
         }
         private async Task SendEmailAttachments(ProcessTicket request, string email, string cuerpoTxt, string subject)
         {
-            var dtoEmail = new DtoEmail
+            try
             {
-                To = email.Trim(),
-                Subject = subject,
-                Body = cuerpoTxt,
-                Attachments = request.Attachments.Select(a => new EmailAttachment
+                var dtoEmail = new DtoEmail
                 {
-                    FileName = a.FileName,
-                    FileData = a.FileData,
-                    ContentType = a.ContentType
-                }).ToList()
-            };
-            await _emailService.SendEmailAttachments(dtoEmail);
+                    To = email.Trim(),
+                    Subject = subject,
+                    Body = cuerpoTxt,
+                    Attachments = request.Attachments.Select(a => new EmailAttachment
+                    {
+                        FileName = a.FileName,
+                        FileData = a.FileData,
+                        ContentType = a.ContentType
+                    }).ToList()
+                };
+                await _emailService.SendEmailAttachments(dtoEmail);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Método: {MethodName} - Error enviando correo con adjuntos a la direccion {email} - Error: {exMessage}", nameof(SendEmailAttachments), email, ex.Message.ToString());
+                throw;
+            }
+
         }
         private async Task SendEmailNormal(string email, string cuerpoTxt, string subject)
         {
-            var dtoEmail = new DtoEmail
+            try
             {
-                To = email,
-                Subject = subject,
-                Body = cuerpoTxt,
-            };
-            await _emailService.SendEmail(dtoEmail);
+                var dtoEmail = new DtoEmail
+                {
+                    To = email,
+                    Subject = subject,
+                    Body = cuerpoTxt,
+                };
+                await _emailService.SendEmail(dtoEmail);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Método: {MethodName} - Error enviando correo a la direccion {email} - Error: {exMessage}", nameof(SendEmailNormal), email, ex.Message.ToString());
+                throw;
+            }
+
         }
         private async Task SendSms(string cellPhone, string smsMessage)
         {
-            var dtoSms = new DtoSms
+            try
             {
-                Misdn = cellPhone,
-                Message = smsMessage,
-            };
-            await _smsService.SendMessage(dtoSms);
+                var dtoSms = new DtoSms
+                {
+                    Misdn = cellPhone,
+                    Message = smsMessage,
+                };
+                await _smsService.SendMessage(dtoSms);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Método: {MethodName} - Error enviando mensaje de texto al número: {numero} - Error: {exMessage}", nameof(SendEmailNormal), cellPhone, ex.Message.ToString());
+                throw;
+            }
+
         }
         public static string CapitalizeFirstLetter(string input)
         {
@@ -929,6 +1396,22 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 return input;
 
             return char.ToUpper(input[0]) + input.Substring(1).ToLower();
+        }
+        private async Task<TicketStatusHistory> AddTicketStatusHistory(int ticketId, string comment, int statusId, int? prevStatusId, string processedBy)
+        {
+            var ticketHistory = new TicketStatusHistory
+            {
+                TicketId = ticketId,
+                Coment = comment,
+                PreviousStatusId = prevStatusId,
+                NewStatusId = statusId,
+                ProcessedAt = DateTime.Now,
+                ProcessedBy = processedBy
+            };
+            _context.TicketStatusHistories.Add(ticketHistory);
+            await _context.SaveChangesAsync();
+
+            return ticketHistory; //Devuelvo el objeto persistido
         }
     }
 }

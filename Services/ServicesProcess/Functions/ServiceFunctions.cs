@@ -3,12 +3,24 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking.Internal;
 using SupportApi.Models;
 using SupportApi.Models.DTO;
+using SupportApi.Services.EmailService;
+using SupportApi.Services.ProcessQueue;
+using SupportApi.Services.ServicesProcess.Tickets;
+using SupportApi.Services.SmsService;
 
 namespace SupportApi.Services.ServicesProcess.Functions
 {
-    public class ServiceFunctions(SupportPilarhContext context) : IServiceFunctions
+    public class ServiceFunctions : IServiceFunctions
     {
-        private readonly SupportPilarhContext _context = context;
+        private readonly SupportPilarhContext _context;
+        private readonly ILogger<ServiceFunctions> _logger;
+
+        public ServiceFunctions(SupportPilarhContext context, ILogger<ServiceFunctions> logger)
+        {
+            _context = context;
+            _logger = logger;
+        }
+
         public async Task<ActionResult<object>> CreateFunction(DtoFunction request)
         {
             object jsonReturn;
@@ -36,6 +48,7 @@ namespace SupportApi.Services.ServicesProcess.Functions
                 _context.Functions.Add(function);
                 _context.SaveChanges();
                 jsonReturn = new { message = "Se registró con éxito", code = 200 };
+                _logger.LogInformation("Informativo - Método: {MethodName} - Se creó con éxito la función: {functionName} | Procesado por: {createdUser}", nameof(CreateFunction), request?.FunctionName, request?.CreatedUser);
                 return jsonReturn;
             }
             catch (Exception ex)
@@ -45,6 +58,7 @@ namespace SupportApi.Services.ServicesProcess.Functions
                     message = "Error: " + ex.Message,
                     code = 400
                 };
+                _logger.LogError("Método: {MethodName} - Error creando la función: {functionName} | Procesado por: {createdUser} - Error: {exMessage}", nameof(CreateFunction), request.FunctionName, request?.CreatedUser, ex.Message.ToString());
                 return jsonReturn;
             }
         }
@@ -75,6 +89,7 @@ namespace SupportApi.Services.ServicesProcess.Functions
                     await _context.SaveChangesAsync();
                 }
                 jsonReturn = new { message = "Se modificó con éxito", code = 200 };
+                _logger.LogInformation("Informativo - Método: {MethodName} - Se modificó con éxito la función: {functionName} | Procesado por: {createdUser}", nameof(UpdateFunction), request?.FunctionName, request?.CreatedUser);
                 return jsonReturn;
             }
             catch (Exception ex)
@@ -84,6 +99,7 @@ namespace SupportApi.Services.ServicesProcess.Functions
                     message = "Error: " + ex.Message,
                     code = 400
                 };
+                _logger.LogError("Método: {MethodName} - Error modificando la función: {functionName} | Procesado por: {createdUser} - Error: {exMessage}", nameof(UpdateFunction), request.FunctionName, request?.CreatedUser,ex.Message.ToString());
                 return jsonReturn;
             }
         }
@@ -114,6 +130,7 @@ namespace SupportApi.Services.ServicesProcess.Functions
             }
             catch (Exception ex)
             {
+                _logger.LogError("Método: {MethodName} - Error obteniendo la lista de funciones. - Error: {exMessage}", nameof(CreateFunction), ex.Message.ToString());
                 Console.WriteLine(ex.Message);
                 throw;
             }
@@ -144,6 +161,7 @@ namespace SupportApi.Services.ServicesProcess.Functions
                 _context.FunctionCategories.Add(item);
                 _context.SaveChanges();
                 jsonReturn = new { message = "Se registró con éxito", code = 200 };
+                _logger.LogInformation("Informativo - Método: {MethodName} - Se creó con éxito la función con id: {functionId} y la categoría con id: {categoryId} | Procesado por: {createdUser}", nameof(CreateFunctionCategory), request?.FunctionId, request?.CategoryId, request?.CreatedUser);
                 return jsonReturn;
             }
             catch (Exception ex)
@@ -153,6 +171,7 @@ namespace SupportApi.Services.ServicesProcess.Functions
                     message = "Error: " + ex.Message,
                     code = 400
                 };
+                _logger.LogError("Método: {MethodName} - Error creando la función con id: {functionId} y la categoría con id: {categoryId} | Procesado por: {createdUser} - Error: {exMessage}", nameof(CreateFunctionCategory), request.FunctionId, request.CategoryId , request?.CreatedUser,  ex.Message.ToString());
                 return jsonReturn;
             }
         }
@@ -182,6 +201,7 @@ namespace SupportApi.Services.ServicesProcess.Functions
                     await _context.SaveChangesAsync();
                 }
                 jsonReturn = new { message = "Se modificó con éxito", code = 200 };
+                _logger.LogInformation("Informativo - Método: {MethodName} - Se modificó con éxito la función con id: {functionId} y la categoría con id: {categoryId} | Procesado por: {createdUser}", nameof(UpdateFunctionCategory), request?.FunctionId, request?.CategoryId, request?.CreatedUser);
                 return jsonReturn;
             }
             catch (Exception ex)
@@ -191,6 +211,8 @@ namespace SupportApi.Services.ServicesProcess.Functions
                     message = "Error: " + ex.Message,
                     code = 400
                 };
+                _logger.LogError("Método: {MethodName} - Error modificando la función con id: {functionId} y la categoría con id: {categoryId} | Procesado por: {createdUser} | - Error: {exMessage}", nameof(UpdateFunctionCategory), request.FunctionId, request.CategoryId, request?.CreatedUser, ex.Message.ToString());
+
                 return jsonReturn;
             }
         }
@@ -209,7 +231,8 @@ namespace SupportApi.Services.ServicesProcess.Functions
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
+                _logger.LogError("Método: {MethodName} - Error obteniendo la lista de funciones y categorías. - Error: {exMessage} ", nameof(GetFunctionCategory), ex.Message.ToString());
+
                 throw;
             }
         }
@@ -239,6 +262,8 @@ namespace SupportApi.Services.ServicesProcess.Functions
                 _context.UserFunctions.Add(item);
                 _context.SaveChanges();
                 jsonReturn = new { message = "Se registró con éxito", code = 200 };
+                _logger.LogInformation("Informativo - Método: {MethodName} - Se registró con éxito la función con id: {functionId}  para el usuario con id: {email} | Procesado por: {createdUser}", nameof(CreateUserFunction), request?.FunctionID, request?.UserID, request?.CreatedUser);
+
                 return jsonReturn;
             }
             catch (Exception ex)
@@ -248,6 +273,8 @@ namespace SupportApi.Services.ServicesProcess.Functions
                     message = "Error: " + ex.Message,
                     code = 400
                 };
+                _logger.LogError("Método: {MethodName} - Error registrando la función con id: {functionId} para el usuario con id: {email} | Procesado por: {createdUser} | - Error: {exMessage}", nameof(CreateUserFunction), request.FunctionID, request.UserID, request?.CreatedUser, ex.Message.ToString());
+
                 return jsonReturn;
             }
         }
@@ -286,6 +313,8 @@ namespace SupportApi.Services.ServicesProcess.Functions
                     message = "Error: " + ex.Message,
                     code = 400
                 };
+                _logger.LogError("Método: {MethodName} - Error modificando la función con id: {functionId} para el usuario con id: {email} | Procesado por: {createdUser} | - Error: {exMessage}", nameof(CreateUserFunction), request.FunctionID, request.UserID, request?.CreatedUser, ex.Message.ToString());
+
                 return jsonReturn;
             }
         }

@@ -17,6 +17,8 @@ public partial class Branch
 
     public bool State { get; set; }
 
+    public string? Acronyms { get; set; }
+
     public DateTime? CreatedAt { get; set; }
 
     public int? CreatedUser { get; set; }

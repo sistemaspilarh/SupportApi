@@ -49,32 +49,32 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
-        [HttpPost("ValidateUserAsync/{email}/{pass}")]
-        public async Task<IActionResult> ValidateUserAsync(string email, string pass)
-        {
-            try
-            {
-                var result = await _serviceProcessUsers.ValidateUserAsync(email, pass, HttpContext);
-                if (((dynamic)result).code == 200)
-                {
-                    return Ok(result);
-                }
-                else
-                {
-                    return BadRequest(result);
-                }
-            }
-            catch (Exception ex)
-            {
-                var errorResponse = new
-                {
-                    message = "Error: " + ex.Message,
-                    code = 400
-                };
-                var jsonError = JsonConvert.SerializeObject(errorResponse);
-                return BadRequest(jsonError);
-            }
-        }
+        //[HttpPost("ValidateUserAsync/{email}/{pass}")]
+        //public async Task<IActionResult> ValidateUserAsync(string email, string pass)
+        //{
+        //    try
+        //    {
+        //        var result = await _serviceProcessUsers.ValidateUserAsync(email, pass, HttpContext);
+        //        if (((dynamic)result).code == 200)
+        //        {
+        //            return Ok(result);
+        //        }
+        //        else
+        //        {
+        //            return BadRequest(result);
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        var errorResponse = new
+        //        {
+        //            message = "Error: " + ex.Message,
+        //            code = 400
+        //        };
+        //        var jsonError = JsonConvert.SerializeObject(errorResponse);
+        //        return BadRequest(jsonError);
+        //    }
+        //}
         [HttpPost("CerrarSesion")]
         [Authorize]
         public IActionResult CerrarSesion()

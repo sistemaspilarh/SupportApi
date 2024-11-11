@@ -57,7 +57,12 @@ public partial class SupportPilarhContext : DbContext
         {
             entity.ToTable("branches", "support");
 
+            entity.HasIndex(e => e.Acronyms, "Index_branches_1").IsUnique();
+
             entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Acronyms)
+                .HasMaxLength(10)
+                .HasColumnName("acronyms");
             entity.Property(e => e.BranchName)
                 .HasMaxLength(120)
                 .HasColumnName("branchName");
@@ -269,14 +274,17 @@ public partial class SupportPilarhContext : DbContext
 
             entity.HasOne(d => d.Category).WithMany(p => p.Tickets)
                 .HasForeignKey(d => d.CategoryId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_tickets_categories");
 
             entity.HasOne(d => d.CreatedUserNavigation).WithMany(p => p.Tickets)
                 .HasForeignKey(d => d.CreatedUser)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_tickets_users");
 
             entity.HasOne(d => d.Status).WithMany(p => p.Tickets)
                 .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_tickets_status");
         });
 
@@ -385,6 +393,8 @@ public partial class SupportPilarhContext : DbContext
         {
             entity.ToTable("users", "support");
 
+            entity.HasIndex(e => e.Email, "Index_users_1").IsUnique();
+
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.BranchId).HasColumnName("branchID");
             entity.Property(e => e.CellPhone)
@@ -405,6 +415,9 @@ public partial class SupportPilarhContext : DbContext
             entity.Property(e => e.Hash)
                 .HasMaxLength(500)
                 .HasColumnName("hash");
+            entity.Property(e => e.Ip)
+                .HasMaxLength(70)
+                .HasColumnName("IP");
             entity.Property(e => e.LastName)
                 .HasMaxLength(200)
                 .HasColumnName("lastName");
@@ -416,9 +429,13 @@ public partial class SupportPilarhContext : DbContext
             entity.Property(e => e.UpdatedUser)
                 .HasMaxLength(150)
                 .HasColumnName("updatedUser");
+            entity.Property(e => e.UserName)
+                .HasMaxLength(70)
+                .HasColumnName("userName");
 
             entity.HasOne(d => d.Branch).WithMany(p => p.Users)
                 .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_users_branches");
         });
 

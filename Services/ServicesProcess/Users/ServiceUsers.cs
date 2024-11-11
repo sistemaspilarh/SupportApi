@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http.HttpResults;
+﻿using Azure;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -16,11 +17,13 @@ namespace SupportApi.Services.ServicesProcess.Users
         private readonly string masterKey;
         private readonly SupportPilarhContext _context;
         private readonly IEmailService _emailService;
+        private readonly ILogger<ServiceUsers> _logger;
 
-        public ServiceUsers(SupportPilarhContext context, IEmailService emailService, IConfiguration config)
+        public ServiceUsers(SupportPilarhContext context, IEmailService emailService, IConfiguration config, ILogger<ServiceUsers> logger)
         {
             _context = context;
             _emailService = emailService;
+            _logger = logger;
             var masterKeySetting = config.GetSection("settings:masterKey").Value;
             if (masterKeySetting == null)
             {
@@ -33,16 +36,13 @@ namespace SupportApi.Services.ServicesProcess.Users
         }
         public async Task<ActionResult<object>> CreateUser(DtoUser request)
         {
-            object jsonReturn = "";
+            var response = new CreateTicketResponseDto();
             var email = await _context.Users.FirstOrDefaultAsync(r => r.Email == request.Email);
             if (email != null)
             {
-                jsonReturn = new
-                {
-                    message = "El correo ya esta registrado en el sistema.",
-                    code = 400
-                };
-                return jsonReturn;
+                response.Message = "El correo ya esta registrado en el sistema.";
+                response.Code = 400;
+                return response;
             }
             string hash = "";
             var pass = Helpers.Helpers.GenerateRandomString();
@@ -64,6 +64,8 @@ namespace SupportApi.Services.ServicesProcess.Users
                     CellPhone = request.CellPhone.Trim(),
                     State = request.State,
                     Recent = true,
+                    UserName = request.UserName.Trim().ToUpper(),
+                    Ip = request.IP,
                     CreatedAt = DateTime.Now,
                     CreatedUser = request.CreatedUser.Trim().ToLower(),
                 };
@@ -125,31 +127,28 @@ namespace SupportApi.Services.ServicesProcess.Users
                     Body = cuerpoTxt
                 };
                 await _emailService.SendEmail(dtoEmail);
-                jsonReturn = new { message = "Se registró con éxito", code = 200 };
-                return jsonReturn;
+                response.Message = "Se registró con éxito";
+                response.Code = 200;
+                _logger.LogInformation("Informativo - Método: {MethodName} - Se creó un nuevo usuario con email: {email}", nameof(CreateUser), request?.Email);
+                return response;
             }
             catch (Exception ex)
             {
-                jsonReturn = new
-                {
-                    message = "Error: " + ex.Message,
-                    code = 400
-                };
-                return jsonReturn;
+                response.Message = "Error: " + ex.Message;
+                response.Code = 400;
+                _logger.LogError("Método: {MethodName} - Error creando el usuario con email: {email} - Error: {exMessage}", nameof(CreateUser), request.Email, ex.Message.ToString());
+                return response;
             }
         }
         public async Task<ActionResult<object>> AddRoles(DtoRoles request)
         {
-            object jsonReturn;
+            var response = new CreateTicketResponseDto();
             var rolName = await _context.Roles.FirstOrDefaultAsync(r => r.RolName == request.RolName);
             if (rolName != null)
             {
-                jsonReturn = new
-                {
-                    message = "El rol ya esta registrada en el sistema.",
-                    code = 400
-                };
-                return jsonReturn;
+                response.Message = "El rol ya esta registrada en el sistema.";
+                response.Code = 400;
+                return response;
             }
             try
             {
@@ -161,33 +160,31 @@ namespace SupportApi.Services.ServicesProcess.Users
                 };
                 _context.Roles.Add(roles);
                 await _context.SaveChangesAsync();
-                jsonReturn = new { message = "Se registró con éxito", code = 200 };
-                return jsonReturn;
+
+                response.Message = "Se registró con éxito";
+                response.Code = 200;
+                _logger.LogInformation("Informativo - Método: {MethodName} - Se agregó un nuevo rol: {rolName}", nameof(AddRoles), request?.RolName);
+                return response;
             }
             catch (Exception ex)
             {
-                jsonReturn = new
-                {
-                    message = "Error: " + ex.Message,
-                    code = 400
-                };
-                return jsonReturn;
+                response.Message = "Error: " + ex.Message;
+                response.Code = 400;
+                _logger.LogError("Método: {MethodName} - Error creando el rol : {rolName} - Error: {exMessage}", nameof(AddRoles), request.RolName, ex.Message.ToString());
+                return response;
             }
         }
         public async Task<ActionResult<object>> UpdateRoles(DtoRoles request)
         {
-            object jsonReturn;
+            var response = new CreateTicketResponseDto();
             try
             {
                 var rolName = await _context.Roles.FirstOrDefaultAsync(r => r.RolName == request.RolName & r.Id != request.Id);
                 if (rolName != null)
                 {
-                    jsonReturn = new
-                    {
-                        message = "El rol ya esta registrado en el sistema.",
-                        code = 400
-                    };
-                    return jsonReturn;
+                    response.Message = "El rol ya esta registrada en el sistema.";
+                    response.Code = 400;
+                    return response;
                 }
                 var rol = await _context.Roles.FindAsync(request.Id);
                 if (rol != null)
@@ -196,34 +193,31 @@ namespace SupportApi.Services.ServicesProcess.Users
                     rol.State = request.State;
                     await _context.SaveChangesAsync();
                 }
-                jsonReturn = new { message = "Se modificó con éxito", code = 200 };
-                return jsonReturn;
+                response.Message = "Se modificó con éxito";
+                response.Code = 200;
+                _logger.LogInformation("Informativo - Método: {MethodName} - Se agregó un nuevo rol: {rolName}", nameof(UpdateRoles), request?.RolName);
+                return response;
             }
             catch (Exception ex)
             {
-                jsonReturn = new
-                {
-                    message = "Error: " + ex.Message,
-                    code = 400
-                };
-                return jsonReturn;
+                response.Message = "Error: " + ex.Message;
+                response.Code = 400;
+                _logger.LogError("Método: {MethodName} - Error modificando el rol : {rolName} - Error: {exMessage}", nameof(UpdateRoles), request.RolName, ex.Message.ToString());
+                return response;
             }
         }
         public async Task<ActionResult<object>> AddUserRoles(DtoUserRoles request)
         {
-            object jsonReturn;
+            var response = new CreateTicketResponseDto();
             try
             {
                 var existingRole = await _context.UserRoles
                     .FirstOrDefaultAsync(r => r.UserId == request.UserID && r.RoleId == request.RoleID);
                 if (existingRole != null)
                 {
-                    jsonReturn = new
-                    {
-                        message = "El rol ya esta asignado al usuario.",
-                        code = 400
-                    };
-                    return jsonReturn;
+                    response.Message = "El rol ya esta asignado al usuario.";
+                    response.Code = 400;
+                    return response;
                 }
                 var userRoles = new UserRole
                 {
@@ -235,22 +229,22 @@ namespace SupportApi.Services.ServicesProcess.Users
                 };
                 _context.UserRoles.Add(userRoles);
                 await _context.SaveChangesAsync();
-                jsonReturn = new { message = "Se registró con éxito", code = 200 };
-                return jsonReturn;
+                response.Message = "Se registró con éxito";
+                response.Code = 200;
+                _logger.LogInformation("Informativo - Método: {MethodName} - Se agregó un nuevo rol al usuario con id: {userID}", nameof(AddUserRoles), request?.UserID);
+                return response;
             }
             catch (Exception ex)
             {
-                jsonReturn = new
-                {
-                    message = "Error: " + ex.InnerException,
-                    code = 400
-                };
-                return jsonReturn;
+                response.Message = "Error: " + ex.Message;
+                response.Code = 400;
+                _logger.LogError("Método: {MethodName} - Error agregando el rol al usuario con id : {userID} - Error: {exMessage}", nameof(AddUserRoles), request.UserID, ex.Message.ToString());
+                return response;
             }
         }
         public async Task<ActionResult<object>> UpdateUserRoles(DtoUserRoles request)
         {
-            object jsonReturn;
+            var response = new CreateTicketResponseDto();
             try
             {
                 var userRol = await _context.UserRoles.FindAsync(request.Id);
@@ -261,22 +255,22 @@ namespace SupportApi.Services.ServicesProcess.Users
                     userRol.UpdatedUser = request.UpdatedUser;
                     await _context.SaveChangesAsync();
                 }
-                jsonReturn = new { message = "Se modificó con éxito", code = 200 };
-                return jsonReturn;
+                response.Message = "Se modificó con éxito";
+                response.Code = 200;
+                _logger.LogInformation("Informativo - Método: {MethodName} - Se agregó modificó el rol al usuario con id: {userID}", nameof(UpdateUserRoles), request?.UserID);
+                return response;
             }
             catch (Exception ex)
             {
-                jsonReturn = new
-                {
-                    message = "Error: " + ex.Message,
-                    code = 400
-                };
-                return jsonReturn;
+                response.Message = "Error: " + ex.Message;
+                response.Code = 400;
+                _logger.LogError("Método: {MethodName} - Error modificando el rol al usuario con id : {userID} - Error: {exMessage}", nameof(UpdateUserRoles), request.UserID, ex.Message.ToString());
+                return response;
             }
         }
         public async Task<ActionResult<object>> ValidateUser(string email, string pass)
         {
-            object jsonResult = string.Empty;
+            var response = new CreateTicketResponseDto();
             string hash = string.Empty;
             pass += masterKey;
             using (MD5 md5 = MD5.Create())
@@ -284,15 +278,17 @@ namespace SupportApi.Services.ServicesProcess.Users
                 hash = Helpers.Helpers.GetMd5Hash(md5, pass);
             }
             string token = Helpers.Helpers.TokenHandler.GenerateToken(email, masterKey);
+            var urlLink = _context.Settings.Where(s => s.State == true).FirstOrDefault()?.UrlLink;
             var user = await (from u in _context.Users
                               where u.Email == email && u.Hash == hash
                               select new
                               {
                                   id = u.Id,
-                                  email =  u.Email,
+                                  email = u.Email,
                                   recent = u.Recent,
                                   state = u.State,
                                   token,
+                                  urlLink,
                                   roles = _context.UserRoles
                                                   .Where(ur => ur.UserId == u.Id)
                                                   .Select(ur => ur.Role.RolName)
@@ -304,61 +300,59 @@ namespace SupportApi.Services.ServicesProcess.Users
             }
             else
             {
-                jsonResult = new
-                {
-                    message = "Usuario no encontrado",
-                    code = 400
-                };
-                return jsonResult;
+                response.Message = "Credenciales no válidas.";
+                response.Code = 400;
+                _logger.LogError("Informativo - Método: {MethodName} - Error validando el login del usuario con email: {email}", nameof(ValidateUser), email);
+                return response;
             }
         }
-        public async Task<object> ValidateUserAsync(string email, string pass, HttpContext httpContext)
-        {
-            string hash = string.Empty;
-            pass += masterKey;
+        //public async Task<object> ValidateUserAsync(string email, string pass, HttpContext httpContext)
+        //{
+        //    string hash = string.Empty;
+        //    pass += masterKey;
 
-            using (MD5 md5 = MD5.Create())
-            {
-                hash = Helpers.Helpers.GetMd5Hash(md5, pass);
-            }
+        //    using (MD5 md5 = MD5.Create())
+        //    {
+        //        hash = Helpers.Helpers.GetMd5Hash(md5, pass);
+        //    }
 
-            var user = await (from u in _context.Users
-                              where u.Email == email && u.Hash == hash
-                              select new
-                              {
-                                  id = u.Id,
-                                  email = u.Email,
-                                  recent = u.Recent,
-                                  state = u.State,
-                              }).FirstOrDefaultAsync();
-            if (user != null)
-            {
-                var token = Helpers.Helpers.TokenHandler.GenerateJwtToken(user.email, masterKey, 120);
-                var cookieOptions = new CookieOptions
-                {
-                    HttpOnly = true,
-                    Secure = true,
-                    SameSite = SameSiteMode.Strict,
-                    Expires = DateTime.UtcNow.AddHours(2),
-                };
+        //    var user = await (from u in _context.Users
+        //                      where u.Email == email && u.Hash == hash
+        //                      select new
+        //                      {
+        //                          id = u.Id,
+        //                          email = u.Email,
+        //                          recent = u.Recent,
+        //                          state = u.State,
+        //                      }).FirstOrDefaultAsync();
+        //    if (user != null)
+        //    {
+        //        var token = Helpers.Helpers.TokenHandler.GenerateJwtToken(user.email, masterKey, 120);
+        //        var cookieOptions = new CookieOptions
+        //        {
+        //            HttpOnly = true,
+        //            Secure = true,
+        //            SameSite = SameSiteMode.Strict,
+        //            Expires = DateTime.UtcNow.AddHours(2),
+        //        };
 
-                httpContext.Response.Cookies.Append("AuthToken", token, cookieOptions);
+        //        httpContext.Response.Cookies.Append("AuthToken", token, cookieOptions);
 
-                return new
-                {
-                    message = "Login exitoso",
-                    code = 200
-                };
-            }
-            else
-            {
-                return new
-                {
-                    message = "Usuario no encontrado",
-                    code = 400
-                };
-            }
-        }
+        //        return new
+        //        {
+        //            message = "Login exitoso",
+        //            code = 200
+        //        };
+        //    }
+        //    else
+        //    {
+        //        return new
+        //        {
+        //            message = "Usuario no encontrado",
+        //            code = 400
+        //        };
+        //    }
+        //}
         public async Task<IEnumerable<dynamic>> GetUserList(int? userId = null)
         {
             try
@@ -391,6 +385,8 @@ namespace SupportApi.Services.ServicesProcess.Users
                                UserRoleId = ur.Id,
                                ur.UserId,
                                ur.RoleId,
+                               us.UserName,
+                               us.Ip,
                                UserRoleState = ur.State,
                                UserRoleCreatedAt = ur.CreatedAt,
                                UserRoleCreatedUser = cu.Email,
@@ -416,6 +412,7 @@ namespace SupportApi.Services.ServicesProcess.Users
                         x.State,
                         x.CreatedAt,
                         x.CreatedUser,
+                        x.UserName, x.Ip,
                     }).Select(g => new
                     {
                         g.Key.Id,
@@ -428,6 +425,8 @@ namespace SupportApi.Services.ServicesProcess.Users
                         g.Key.State,
                         g.Key.CreatedAt,
                         g.Key.CreatedUser,
+                        g.Key.UserName,
+                        g.Key.Ip,   
                         UserRoles = g.Where(x => x.UserRoleId != null).Select(x => new
                         {
                             x.RoleName,
@@ -447,22 +446,19 @@ namespace SupportApi.Services.ServicesProcess.Users
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
+                _logger.LogError("Método: {MethodName} - Error obteniendo la lista de usuarios. - Error: {exMessage}", nameof(GetUserList), ex.Message.ToString());
                 throw;
             }
         }
         public async Task<ActionResult<object>> UpdateUser(DtoUser request)
         {
-            object jsonReturn;
+            var response = new CreateTicketResponseDto();
             var email = await _context.Users.FirstOrDefaultAsync(r => r.Email == request.Email & r.Id != request.Id);
             if (email != null)
             {
-                jsonReturn = new
-                {
-                    message = "El correo ya esta registrado en el sistema.",
-                    code = 400
-                };
-                return jsonReturn;
+                response.Message = "El correo ya esta registrado en el sistema.";
+                response.Code = 400;
+                return response;
             }
             try
             {
@@ -475,26 +471,28 @@ namespace SupportApi.Services.ServicesProcess.Users
                     user.LastName = request.LastName.Trim().ToUpper();
                     user.CellPhone = request.CellPhone.Trim();
                     user.State = request.State;
+                    user.UserName = request.UserName.Trim().ToUpper();
+                    user.Ip = request.IP;
                     user.UpdatedAt = DateTime.Now;
                     user.UpdatedUser = request.UpdatedUser.Trim().ToLower();
                     await _context.SaveChangesAsync();
                 }
-                jsonReturn = new { message = "Se modificó con éxito", code = 200 };
-                return jsonReturn;
+                response.Message = "Se modificó con éxito";
+                response.Code = 200;
+                _logger.LogInformation("Informativo - Método: {MethodName} - Se modificó al usuario con email: {email}", nameof(UpdateUser), request?.Email);
+                return response;
             }
             catch (Exception ex)
             {
-                jsonReturn = new
-                {
-                    message = "Error: " + ex.Message,
-                    code = 400
-                };
-                return jsonReturn;
+                response.Message = "Error: " + ex.Message;
+                response.Code = 400;
+                _logger.LogError("Método: {MethodName} - Error modificando al usuario con email: {email} - Error: {exMessage}", nameof(UpdateUser), request.Email, ex.Message.ToString());
+                return response;
             }
         }
         public async Task<ActionResult<object>> ResetUserPass(DtoResetPass request)
         {
-            object jsonReturn;
+            var response = new CreateTicketResponseDto();
             User? user;
             var urlLink = _context.Settings.Where(s => s.State == true).FirstOrDefault()?.UrlLink;
             if (request.FromUser == true)
@@ -571,7 +569,7 @@ namespace SupportApi.Services.ServicesProcess.Users
         </tr>
         <tr>
            <td>
-            {urlLink}/?token={token}
+            {urlLink}/ChangePass/?token={token}
             </td>
         </tr>
     </table>
@@ -597,36 +595,37 @@ namespace SupportApi.Services.ServicesProcess.Users
                     }
                     if (request.FromUser == true)
                     {
-                        jsonReturn = new { message = "Se restableció la clave con éxito", code = 200 };
+                        response.Message = "Se restableció la clave con éxito.";
+                        response.Code = 200;
+                        _logger.LogInformation("Informativo - Método: {MethodName} - Se restableció la clave con éxito para el usuario con email: {email}", nameof(ResetUserPass), request.Email);
                     }
                     else
                     {
-                        jsonReturn = new { message = "Se envió un link a tu correo para restablecer la clave", code = 200 };
+                        response.Message = "Se envió un link a tu correo para restablecer la clave.";
+                        response.Code = 200;
+                        _logger.LogInformation("Informativo - Método: {MethodName} - Se solicitó un cambio de clave para el usuario con email: {email}", nameof(ResetUserPass), request.Email);
                     }
-                    return jsonReturn;
+                    return response;
                 }
                 catch (Exception ex)
                 {
-                    jsonReturn = new
-                    {
-                        message = "Error: " + ex.Message,
-                        code = 400
-                    };
-                    return jsonReturn;
+                    response.Message = "Error: " + ex.Message;
+                    response.Code = 400;
+                    _logger.LogError("Método: {MethodName} - Error recuperando la contraseña para el usuario con email: {email} - Error: {exMessage}", nameof(ResetUserPass), request.Email, ex.Message.ToString());
+                    return response;
                 }
             }
             else
             {
-                jsonReturn = new
-                {
-                    message = "Usuario no encontrado.",
-                    code = 400
-                };
-                return jsonReturn;
+                response.Message = "Usuario no encontrado.";
+                response.Code = 400;
+                _logger.LogInformation("Informativo - Método: {MethodName} - Inicio de sesión fallido con el email: {email}", nameof(ResetUserPass), request.Email);
+                return response;
             }
         }
         public async Task<ActionResult<object>> ValidateToken(string token)
         {
+            
             return await Task.Run(() =>
             {
                 object jsonReturn;
@@ -683,7 +682,7 @@ namespace SupportApi.Services.ServicesProcess.Users
                 object jsonResult = string.Empty;
 
                 var result = await ValidateToken(token);
-                dynamic data = result.Value ;
+                dynamic data = result.Value;
                 if (data?.code == 200)
                 {
                     string email = data.email;

@@ -12,12 +12,35 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using SupportApi.Services.SmsService;
 using SupportApi.Services.ProcessQueue;
+using Serilog;
+using Serilog.Events;
+using Serilog.Sinks.MSSqlServer;
+using Serilog.Filters;
+using SupportApi.Services.ServicesProcess.Reports;
 
 var builder = WebApplication.CreateBuilder(args);
+// Configurar Serilog
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Debug()
+    .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
+    .Enrich.FromLogContext()
+    .Filter.ByIncludingOnly(e =>
+                        (e.Level == LogEventLevel.Information && e.MessageTemplate.Text.Contains("Informativo")) ||
+                        e.Level == LogEventLevel.Warning ||
+                        e.Level == LogEventLevel.Error ||
+                        e.Level == LogEventLevel.Fatal)
+    .WriteTo.Console()
+    .WriteTo.MSSqlServer(
+        connectionString: builder.Configuration.GetConnectionString("cadenaSQL"),
+        sinkOptions: new MSSqlServerSinkOptions { SchemaName = "support", TableName = "Logs", AutoCreateSqlTable = true },
+        restrictedToMinimumLevel: LogEventLevel.Information,
+        columnOptions: GetSqlColumnOptions()) // Configuración de las columnas de la tabla de logs
+    .CreateLogger();
+
+// Configurar Serilog como el sistema de logging
+builder.Host.UseSerilog();
 
 // Add services to the container.
-
-
 builder.Services.AddDbContext<SupportPilarhContext>(options =>
 {
     options.UseSqlServer(builder.Configuration.GetConnectionString("cadenaSQL"));
@@ -49,8 +72,9 @@ builder.Services.AddScoped<IServiceFunctions, ServiceFunctions>();
 builder.Services.AddScoped<IServiceBranch, ServiceBranch>();
 builder.Services.AddScoped<IServiceTickets, ServiceTickets>();
 builder.Services.AddScoped<ISmsService, SmsService>();
-builder.Services.AddSingleton<IBackgroundProcess, BackgroundProcess >();
+builder.Services.AddSingleton<IBackgroundProcess, BackgroundProcess>();
 builder.Services.AddHostedService<QueuedHostedService>();
+builder.Services.AddScoped<IServiceReports, ServiceReports>();
 builder.Services.AddControllers().AddJsonOptions(option =>
 {
     option.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
@@ -112,4 +136,27 @@ app.UseCors("AllowAll");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.Run();
+
+try
+{
+    Log.Information("Starting up the application");
+    app.Run();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "Application start-up failed");
+}
+finally
+{
+    Log.CloseAndFlush();
+}
+
+// Función para configurar las columnas de la tabla de logs
+ColumnOptions GetSqlColumnOptions()
+{
+    var columnOptions = new ColumnOptions();
+    columnOptions.Store.Remove(StandardColumn.Properties);
+    columnOptions.Store.Add(StandardColumn.LogEvent);
+    columnOptions.TimeStamp.ConvertToUtc = false;
+    return columnOptions;
+}

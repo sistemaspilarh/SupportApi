@@ -1,4 +1,6 @@
-﻿namespace SupportApi.Models.DTO
+﻿using Org.BouncyCastle.Bcpg.OpenPgp;
+
+namespace SupportApi.Models.DTO
 {
     public class DtoTicket
     {
@@ -13,6 +15,22 @@
         public string ProcessedBy { get; set; } = string.Empty;
         public List<TicketAttachments> Attachments { get; set; } = new List<TicketAttachments>();
     }
+    public class DtoManualTicket
+    {
+        public int Id { get; set; } = 0;
+        public int BranchId {  get; set; } = 0;
+        public int UserAttendId { get; set; } = 0;
+        public string UserAttendEmail { get; set; } = string.Empty;
+        public int SubCatId { get; set; } = 0;
+        public string ProcessedBy { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string UserResponse {  get; set; } = string.Empty;
+        public string SResponse {  get; set; } = string.Empty;
+        public List<TicketAttachments> AttachmentsUser { get; set; } = new List<TicketAttachments>();
+        public List<TicketAttachments> AttachmentsSolution { get; set; } = new List<TicketAttachments>();
+    }
+
 
     public class TicketAttachments
     {

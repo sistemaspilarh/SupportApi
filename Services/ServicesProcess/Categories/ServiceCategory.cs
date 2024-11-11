@@ -1,13 +1,23 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SupportApi.Models;
 using SupportApi.Models.DTO;
+using SupportApi.Services.EmailService;
+using SupportApi.Services.ServicesProcess.Users;
 
 namespace SupportApi.Services.ServicesProcess.Categories
 {
-    public class ServiceCategory(SupportPilarhContext context) : IServiceCategory
+    public class ServiceCategory : IServiceCategory
     {
-        private readonly SupportPilarhContext _context = context;
+        private readonly SupportPilarhContext _context;
+        private readonly ILogger<ServiceUsers> _logger;
+        readonly SqlCommand cmd = new();
+        public ServiceCategory(SupportPilarhContext context, ILogger<ServiceUsers> logger)
+        {
+            _context = context;
+            _logger = logger;
+        }
 
         public async Task<ActionResult<object>> CreateCategory(DtoCategory request)
         {
@@ -91,41 +101,63 @@ namespace SupportApi.Services.ServicesProcess.Categories
                 return jsonReturn;
             }
         }
-        public async Task<dynamic> GetCategoryList()
+        public async Task<IEnumerable<dynamic>> GetCategoryList()
         {
             try
             {
-                // Obtener todas las categorías
-                var categories = await _context.Categories.ToListAsync();
-
-                // Filtrar categorías padres (las que no tienen ParentId)
-                var parentCategories = categories
-                    .Where(c => c.ParentId == null)
-                    .OrderBy(c => c.CategoryName)
-                    .ToList();
-
-                // Filtrar categorías hijas (las que tienen ParentId)
-                var childCategories = categories
-                    .Where(c => c.ParentId != null)
-                    .OrderBy(c => c.CategoryName)
-                    .ToList();
-
-                // Asignar prioridades a las categorías hijas
-                var childListWithPriority = childCategories
-                    .GroupJoin(
-                        _context.PriorityLevels,
-                        c => c.PriorityId,
-                        p => p.Id,
-                        (c, pGroup) => new { Child = c, Priority = pGroup.FirstOrDefault() }
-                    )
-                    .ToList();
-
-                // Retornar las dos listas como un objeto dinámico
-                return new
+                using (SqlConnection conexion = new(_context.Database.GetConnectionString()))
                 {
-                    Parents = parentCategories,
-                    Children = childListWithPriority.Select(c => new { c.Child, c.Priority })
-                };
+                    await conexion.OpenAsync();
+                    cmd.Connection = conexion;
+                    var query = @"select c.*, p.priorityName, parent.categoryName parentName 
+                                   from support.categories 
+                                   c left join support.priorityLevel p on c.priorityId = p.id 
+                                   left join support.categories parent on c.parentId = parent.id";
+                    cmd.CommandText = (query); 
+                    cmd.CommandType = System.Data.CommandType.Text;
+
+                    var categories = new List<DtoCategory>();
+
+                    using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
+                    {
+                        if (reader.HasRows)
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                var category = new DtoCategory() 
+                                {
+                                    Id = await reader.GetFieldValueAsync<int>(0),
+                                    ParentId = await reader.IsDBNullAsync(1) ? (int?)null : await reader.GetFieldValueAsync<int>(1),
+                                    CategoryName = await reader.GetFieldValueAsync<string>(2),
+                                    Coments = await reader.GetFieldValueAsync<string>(3),
+                                    IsDelegate = await reader.GetFieldValueAsync<bool>(4),
+                                    State = await reader.GetFieldValueAsync<bool>(5),
+                                    PriorityId = await reader.IsDBNullAsync(6) ? (int?)null : await reader.GetFieldValueAsync<int>(6),
+                                    CreatedAt = await reader.GetFieldValueAsync<DateTime>(7),
+                                    CreatedUser = await reader.GetFieldValueAsync<string>(8),
+                                    UpdatedAt = await reader.IsDBNullAsync(9) ? (DateTime?)null : await reader.GetFieldValueAsync<DateTime>(9),
+                                    UpdatedUser = await reader.IsDBNullAsync(10) ? null : await reader.GetFieldValueAsync<string>(10),
+                                    PriorityName = await reader.IsDBNullAsync(11) ? null : await reader.GetFieldValueAsync<string>(11),
+                                    ParentName = await reader.IsDBNullAsync(12) ? null :  await reader.GetFieldValueAsync<string>(12),
+
+                                };
+                                categories.Add(category);
+                            }
+                        }
+                        // Crear listas separadas de padres e hijos
+                        var parentCategories = categories.Where(c => c.ParentId == null).ToList();
+                        var childCategories = categories.Where(c => c.ParentId != null).ToList();
+
+                        // Relacionar las categorías hijas con sus categorías padres
+                        foreach (var parent in parentCategories)
+                        {
+                            parent.Children = childCategories
+                                .Where(c => c.ParentId == parent.Id)
+                                .ToList();
+                        }
+                        return parentCategories;
+                    }
+                }
             }
             catch (Exception ex)
             {

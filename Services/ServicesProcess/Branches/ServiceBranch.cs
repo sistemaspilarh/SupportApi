@@ -2,13 +2,21 @@
 using Microsoft.EntityFrameworkCore;
 using SupportApi.Models;
 using SupportApi.Models.DTO;
+using SupportApi.Services.EmailService;
+using SupportApi.Services.ServicesProcess.Users;
 
 namespace SupportApi.Services.ServicesProcess.Branches
 {
-    public class ServiceBranch(SupportPilarhContext context) : IServiceBranch
+    public class ServiceBranch : IServiceBranch
     {
-        private readonly SupportPilarhContext _context = context;
+        private readonly SupportPilarhContext _context;
+        private readonly ILogger<ServiceBranch> _logger;
 
+        public ServiceBranch(SupportPilarhContext context, ILogger<ServiceBranch> logger)
+        {
+            _context = context;
+            _logger = logger;
+        }
         public async Task<ActionResult<object>> CreateBranch(DtoBranch request)
         {
             object jsonReturn;
@@ -31,6 +39,7 @@ namespace SupportApi.Services.ServicesProcess.Branches
                     ContactPhone = request.ContactPhone,
                     ContactCellPhone = request.ContactCellPhone,
                     State = request.State,
+                    Acronyms = request.Acronyms.Trim().ToUpper(),
                     CreatedAt = DateTime.Now,
                     CreatedUser = request.CreatedUser,
                 };
@@ -46,6 +55,7 @@ namespace SupportApi.Services.ServicesProcess.Branches
                     message = "Error: " + ex.Message,
                     code = 400
                 };
+                _logger.LogError("Método: {MethodName} - Error creando la agencia: {branchName} | Procesado por: {createdUser} - Error: {exMessage}", nameof(CreateBranch), request.BranchName, request.CreatedUser, ex.Message.ToString());
                 return jsonReturn;
             }
 
@@ -73,6 +83,7 @@ namespace SupportApi.Services.ServicesProcess.Branches
                     branch.ContactPhone = request.ContactPhone;
                     branch.ContactCellPhone = request.ContactCellPhone;
                     branch.State = request.State;
+                    branch.Acronyms = request.Acronyms.Trim().ToUpper();
                     branch.UpdatedAt = DateTime.Now;
                     branch.UpdatedUser = request.UpdatedUser;
                     await _context.SaveChangesAsync();
@@ -87,6 +98,8 @@ namespace SupportApi.Services.ServicesProcess.Branches
                     message = "Error: " + ex.Message,
                     code = 400
                 };
+                _logger.LogError("Método: {MethodName} - Error modificando la agencia: {branchName} | Procesado por: {createdUser} - Error: {exMessage}", nameof(UpdateBranch), request.BranchName, request.CreatedUser, ex.Message.ToString());
+
                 return jsonReturn;
             }
         }
@@ -110,6 +123,7 @@ namespace SupportApi.Services.ServicesProcess.Branches
                                            b.ContactPhone,
                                            b.ContactCellPhone,
                                            b.State,
+                                           b.Acronyms,
                                            b.CreatedAt,
                                            b.CreatedUser,
                                            CreatedUserEmail = uc != null ? uc.Email : null,
@@ -135,6 +149,7 @@ namespace SupportApi.Services.ServicesProcess.Branches
                                    b.ContactPhone,
                                    b.ContactCellPhone,
                                    b.State,
+                                   b.Acronyms,
                                    b.CreatedAt,
                                    b.CreatedUser,
                                    CreatedUserEmail = uc != null ? uc.Email : null,
@@ -148,7 +163,8 @@ namespace SupportApi.Services.ServicesProcess.Branches
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
+                _logger.LogError("Método: {MethodName} - Error obteniendo la lista de agencias | Error: {exMessage}", nameof(GetBranchList), ex.Message.ToString());
+
                 throw;
             }
         }

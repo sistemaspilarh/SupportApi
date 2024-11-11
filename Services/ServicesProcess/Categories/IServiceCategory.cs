@@ -7,7 +7,7 @@ namespace SupportApi.Services.ServicesProcess.Categories
     {
         Task<ActionResult<object>> CreateCategory(DtoCategory request);
         Task<ActionResult<object>> UpdateCategory(DtoCategory request);
-        Task<dynamic> GetCategoryList();
+        Task<IEnumerable<dynamic>> GetCategoryList();
         Task<IEnumerable<dynamic>> GetPriorityLevel();
     }
 }

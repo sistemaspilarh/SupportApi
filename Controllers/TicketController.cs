@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using SupportApi.Models.DTO;
 using SupportApi.Services.EmailService;
@@ -54,6 +53,42 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
+        [HttpPost("ReasignTicket/{idTicket}/{idNewUser}/{user}")]
+        public async Task<ActionResult<object>> ReasignTicket(int idTicket, int idNewUser, string user)
+        {
+            try
+            {
+                return await _serviceTicket.ReasignTicket(idTicket, idNewUser, user);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+        [HttpPost("CreateManualTicket")]
+        public async Task<ActionResult<object>> CreateManualTicket([FromBody] DtoManualTicket request)
+        {
+            try
+            {
+                return await _serviceTicket.CreateManualTicket(request);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
         [HttpGet("GetTicketsList/{userId}")]
         public async Task<IActionResult> GetTicketsList(int userId)
         {
@@ -79,6 +114,25 @@ namespace SupportApi.Controllers
             try
             {
                 var tickets = await _serviceTicket.GetTickestListAll();
+                return Ok(tickets);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+        [HttpGet("GetUserListAdmin")]
+        public async Task<IActionResult> GetUserListAdmin()
+        {
+            try
+            {
+                var tickets = await _serviceTicket.GetUserListAdmin();
                 return Ok(tickets);
             }
             catch (Exception ex)

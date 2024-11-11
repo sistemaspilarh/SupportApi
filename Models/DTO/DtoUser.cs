@@ -11,6 +11,8 @@
         public string LastName { get; set; } = string.Empty;
         public string CellPhone { get; set; } = string.Empty;
         public bool State { get; set; } = true;
+        public string UserName {  get; set; } = string.Empty;
+        public string IP { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; } = DateTime.MinValue;
         public string CreatedUser { get; set; } = string.Empty;
         public DateTime UpdatedAt { get; set; } = DateTime.MinValue;

@@ -11,7 +11,7 @@ public partial class UserFunction
 
     public int FunctionId { get; set; }
 
-    public bool? State { get; set; }
+    public bool State { get; set; }
 
     public DateTime? CreatedAt { get; set; }
 

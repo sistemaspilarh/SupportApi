@@ -8,6 +8,7 @@
         public string ContactPhone { get; set; } = string.Empty;
         public string ContactCellPhone {  get; set; } = string.Empty;
         public bool State { get; set; } = true;
+        public string Acronyms {  get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; } = DateTime.MinValue;
         public int? CreatedUser { get; set; } = null;
         public DateTime UpdatedAt { get; set; } = DateTime.MinValue;

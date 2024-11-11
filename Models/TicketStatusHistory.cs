@@ -19,7 +19,7 @@ public partial class TicketStatusHistory
 
     public string ProcessedBy { get; set; } = null!;
 
-    public DateTime? ProcessedAt { get; set; }
+    public DateTime ProcessedAt { get; set; }
 
     public virtual Status NewStatus { get; set; } = null!;
 
