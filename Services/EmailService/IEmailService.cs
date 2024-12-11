@@ -9,5 +9,6 @@ namespace SupportApi.Services.EmailService
     {
         Task<ActionResult<object>> SendEmail(DtoEmail request);
         Task<ActionResult<object>> SendEmailAttachments(DtoEmail request);
+        Task<bool> SendNotificationAsync(string deviceToken, string title, string message);
     }
 }

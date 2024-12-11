@@ -9,8 +9,7 @@ using SupportApi.Services.SmsService;
 namespace SupportApi.Controllers
 {
     [Route("api/[controller]")]
-    [ApiController]
-    [Authorize]
+    [ApiController]    
     public class TicketController(IServiceTickets serviceTickets, IEmailService emailService, ISmsService smsService) : ControllerBase
     {
         private readonly IServiceTickets _serviceTicket = serviceTickets;
@@ -18,6 +17,8 @@ namespace SupportApi.Controllers
         private readonly ISmsService _smsService = smsService;
 
         [HttpPost("CreateTicket")]
+        [Authorize]
+        
         public async Task<ActionResult<object>> CreateTicket([FromBody] DtoTicket request)
         {
             try
@@ -36,6 +37,7 @@ namespace SupportApi.Controllers
             }
         }
         [HttpPost("ProcessTicket")]
+        [Authorize]
         public async Task<ActionResult<object>> ProcessTicket([FromBody] ProcessTicket request)
         {
             try
@@ -53,7 +55,48 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
+
+        [HttpPost("CloseTicket")]
+        [Authorize]
+        public async Task<ActionResult<object>> CloseTicket([FromBody] ProcessTicket request)
+        {
+            try
+            {
+                return await _serviceTicket.CloseTicket(request);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+
+        [HttpPost("CloseDueTickets/{masterKeyH}/{statusId}")]
+        public async Task<ActionResult<object>> CloseDueTickets(string masterKeyH, int statusId)
+        {
+            try
+            {
+                return await _serviceTicket.CloseDueTickets(masterKeyH, statusId);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+
         [HttpPost("ReasignTicket/{idTicket}/{idNewUser}/{user}")]
+        [Authorize]
         public async Task<ActionResult<object>> ReasignTicket(int idTicket, int idNewUser, string user)
         {
             try
@@ -71,7 +114,9 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
+     
         [HttpPost("CreateManualTicket")]
+        [Authorize]
         public async Task<ActionResult<object>> CreateManualTicket([FromBody] DtoManualTicket request)
         {
             try
@@ -89,7 +134,9 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
+   
         [HttpGet("GetTicketsList/{userId}")]
+        [Authorize]
         public async Task<IActionResult> GetTicketsList(int userId)
         {
             try
@@ -108,7 +155,9 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
+   
         [HttpGet("GetTickestListAll")]
+        [Authorize]
         public async Task<IActionResult> GetTickestListAll()
         {
             try
@@ -127,12 +176,14 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
-        [HttpGet("GetUserListAdmin")]
-        public async Task<IActionResult> GetUserListAdmin()
+   
+        [HttpGet("GetUserListAdmin/{idCat}")]
+        [Authorize]
+        public async Task<IActionResult> GetUserListAdmin(int idCat)
         {
             try
             {
-                var tickets = await _serviceTicket.GetUserListAdmin();
+                var tickets = await _serviceTicket.GetUserListAdmin(idCat);
                 return Ok(tickets);
             }
             catch (Exception ex)
@@ -146,7 +197,9 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
+    
         [HttpPost("SendEmail")]
+        [Authorize]
         public async Task<ActionResult<object>> SendEmail([FromBody] DtoEmail request)
         {
             try
@@ -164,7 +217,9 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
+   
         [HttpPost("SendMessage")]
+        [Authorize]
         public async Task<ActionResult<object>> SendMessage(DtoSms request)
         {
             try
@@ -182,7 +237,9 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
+  
         [HttpGet("GetTicketHistory/{idTicket}")]
+        [Authorize]
         public async Task<IActionResult> GetTicketHistory(int idTicket)
         {
             try
@@ -203,6 +260,7 @@ namespace SupportApi.Controllers
         }
 
         [HttpGet("DownloadFile/{id}")]
+        [Authorize]
         public async Task<IActionResult> DownloadFile(int id)
         {
             var fileDto = await _serviceTicket.GetFileById(id);
@@ -213,7 +271,9 @@ namespace SupportApi.Controllers
 
             return File(fileDto.FileData, fileDto.ContentType, fileDto.FileName);
         }
+   
         [HttpGet("DownloadFileMsg/{id}")]
+        [Authorize]
         public async Task<IActionResult> DownloadFileMsg(int id)
         {
             var fileDto = await _serviceTicket.GetFileMsgById(id);

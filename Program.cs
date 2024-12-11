@@ -122,9 +122,19 @@ builder.Services.AddCors(options =>
                .WithExposedHeaders("Content-Disposition");
     });
 });
-
+//builder.Services.AddCors(options =>
+//{
+//    options.AddPolicy("AllowSpecificOrigin", builder =>
+//    {
+//        builder.WithOrigins("http://pilarhdev:8004") // Dominios específicos
+//               .AllowAnyHeader()
+//               .AllowAnyMethod()
+//               .WithExposedHeaders("Content-Disposition")
+//               .AllowCredentials(); // Si necesitas cookies o encabezados de autenticación
+//    });
+//});
 var app = builder.Build();
-
+app.UseCors("AllowAll");
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -132,7 +142,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 app.UseHttpsRedirection();
-app.UseCors("AllowAll");
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

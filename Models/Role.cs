@@ -11,5 +11,7 @@ public partial class Role
 
     public bool State { get; set; }
 
+    public virtual ICollection<CategoryRoleAccess> CategoryRoleAccesses { get; set; } = new List<CategoryRoleAccess>();
+
     public virtual ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
 }

@@ -31,12 +31,12 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
-        [HttpGet("ValidateUser/{email}/{pass}")]
-        public async Task<ActionResult<object>> ValidateUser(string email, string pass)
+        [HttpGet("ValidateUser/{email}/{pass}/{pushToken}")]
+        public async Task<ActionResult<object>> ValidateUser(string email, string pass, string pushToken)
         {
             try
             {
-                return await _serviceProcessUsers.ValidateUser(email, pass);
+                return await _serviceProcessUsers.ValidateUser(email, pass, pushToken);
             }
             catch (Exception ex)
             {
@@ -227,6 +227,45 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
+        [HttpPost("GenerateOTP/{email}")]
+        public async Task<ActionResult<object>> GenerateOTP(string email)
+        {
+            try
+            {
+                return await _serviceProcessUsers.GenerateOTP(email);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400,
+                    IsValid = false
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+        [HttpPost("ValidateOTP/{email}/{secureOTP}")]
+        public async Task<ActionResult<object>> ValidateOTP(string email, string secureOTP)
+        {
+            try
+            {
+                return await _serviceProcessUsers.ValidateOTP(email, secureOTP);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400,
+                    IsValid = false
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+
 
     }
 }

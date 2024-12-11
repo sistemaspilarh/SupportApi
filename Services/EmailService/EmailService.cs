@@ -7,14 +7,15 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace SupportApi.Services.EmailService
 {
-
     public class EmailService : IEmailService
     {
         private readonly IConfiguration _config;
+        private readonly HttpClient _httpClient;
 
-        public EmailService(IConfiguration config)
+        public EmailService(IConfiguration config, HttpClient httpClient)
         {
             _config = config;
+            _httpClient = httpClient;
         }
         public async Task<ActionResult<object>> SendEmail(DtoEmail request)
         {
@@ -90,6 +91,18 @@ namespace SupportApi.Services.EmailService
                 };
                 return jsonReturn;
             }
+        }
+        public async Task<bool> SendNotificationAsync(string deviceToken, string title, string message)
+        {
+            var payload = new
+            {
+                to = deviceToken,
+                title,
+                body = message
+            };
+
+            var response = await _httpClient.PostAsJsonAsync("https://exp.host/--/api/v2/push/send", payload);
+            return response.IsSuccessStatusCode;
         }
     }
 }

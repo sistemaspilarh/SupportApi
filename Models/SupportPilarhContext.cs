@@ -19,6 +19,8 @@ public partial class SupportPilarhContext : DbContext
 
     public virtual DbSet<Category> Categories { get; set; }
 
+    public virtual DbSet<CategoryRoleAccess> CategoryRoleAccesses { get; set; }
+
     public virtual DbSet<Function> Functions { get; set; }
 
     public virtual DbSet<FunctionCategory> FunctionCategories { get; set; }
@@ -26,6 +28,8 @@ public partial class SupportPilarhContext : DbContext
     public virtual DbSet<PriorityLevel> PriorityLevels { get; set; }
 
     public virtual DbSet<Role> Roles { get; set; }
+
+    public virtual DbSet<SecureOtp> SecureOtps { get; set; }
 
     public virtual DbSet<Setting> Settings { get; set; }
 
@@ -42,6 +46,8 @@ public partial class SupportPilarhContext : DbContext
     public virtual DbSet<TicketStatusHistory> TicketStatusHistories { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
+
+    public virtual DbSet<UserDevice> UserDevices { get; set; }
 
     public virtual DbSet<UserFunction> UserFunctions { get; set; }
 
@@ -129,6 +135,33 @@ public partial class SupportPilarhContext : DbContext
             entity.HasOne(d => d.Priority).WithMany(p => p.Categories)
                 .HasForeignKey(d => d.PriorityId)
                 .HasConstraintName("FK_categories_priorityLevel");
+        });
+
+        modelBuilder.Entity<CategoryRoleAccess>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_support.categoryRoleAccess");
+
+            entity.ToTable("categoryRoleAccess", "support");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CategoryId).HasColumnName("categoryId");
+            entity.Property(e => e.RoleId).HasColumnName("roleId");
+            entity.Property(e => e.SubCategoryId).HasColumnName("subCategoryId");
+
+            entity.HasOne(d => d.Category).WithMany(p => p.CategoryRoleAccessCategories)
+                .HasForeignKey(d => d.CategoryId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_support.categoryRoleAccess_categories");
+
+            entity.HasOne(d => d.Role).WithMany(p => p.CategoryRoleAccesses)
+                .HasForeignKey(d => d.RoleId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_support.categoryRoleAccess_roles");
+
+            entity.HasOne(d => d.SubCategory).WithMany(p => p.CategoryRoleAccessSubCategories)
+                .HasForeignKey(d => d.SubCategoryId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_support.categoryRoleAccess_subCategories");
         });
 
         modelBuilder.Entity<Function>(entity =>
@@ -222,6 +255,24 @@ public partial class SupportPilarhContext : DbContext
             entity.Property(e => e.State).HasColumnName("state");
         });
 
+        modelBuilder.Entity<SecureOtp>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_verifyPhone");
+
+            entity.ToTable("secureOTP", "support");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Code)
+                .HasMaxLength(500)
+                .HasColumnName("code");
+            entity.Property(e => e.DueDate)
+                .HasColumnType("datetime")
+                .HasColumnName("dueDate");
+            entity.Property(e => e.Email)
+                .HasMaxLength(120)
+                .HasColumnName("email");
+        });
+
         modelBuilder.Entity<Setting>(entity =>
         {
             entity.ToTable("settings", "support");
@@ -262,8 +313,9 @@ public partial class SupportPilarhContext : DbContext
                 .HasColumnName("createdAt");
             entity.Property(e => e.CreatedUser).HasColumnName("createdUser");
             entity.Property(e => e.Description)
-                .HasMaxLength(400)
+                .HasMaxLength(600)
                 .HasColumnName("description");
+            entity.Property(e => e.IsCreatedByUser).HasColumnName("isCreatedByUser");
             entity.Property(e => e.StatusId).HasColumnName("statusID");
             entity.Property(e => e.Title)
                 .HasMaxLength(250)
@@ -437,6 +489,21 @@ public partial class SupportPilarhContext : DbContext
                 .HasForeignKey(d => d.BranchId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_users_branches");
+        });
+
+        modelBuilder.Entity<UserDevice>(entity =>
+        {
+            entity.ToTable("userDevices", "support");
+
+            entity.HasIndex(e => e.Email, "Index_userDevices_email").IsUnique();
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.DeviceToken)
+                .HasMaxLength(450)
+                .HasColumnName("deviceToken");
+            entity.Property(e => e.Email)
+                .HasMaxLength(120)
+                .HasColumnName("email");
         });
 
         modelBuilder.Entity<UserFunction>(entity =>

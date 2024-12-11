@@ -125,7 +125,7 @@ namespace SupportApi.Services.ServicesProcess.Branches
                                            b.State,
                                            b.Acronyms,
                                            b.CreatedAt,
-                                           b.CreatedUser,
+                                           b.CreatedUser,                                 
                                            CreatedUserEmail = uc != null ? uc.Email : null,
                                            b.UpdatedAt,
                                            b.UpdatedUser,

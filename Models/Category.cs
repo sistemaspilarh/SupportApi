@@ -27,6 +27,10 @@ public partial class Category
 
     public string? UpdatedUser { get; set; }
 
+    public virtual ICollection<CategoryRoleAccess> CategoryRoleAccessCategories { get; set; } = new List<CategoryRoleAccess>();
+
+    public virtual ICollection<CategoryRoleAccess> CategoryRoleAccessSubCategories { get; set; } = new List<CategoryRoleAccess>();
+
     public virtual ICollection<FunctionCategory> FunctionCategories { get; set; } = new List<FunctionCategory>();
 
     public virtual ICollection<Category> InverseParent { get; set; } = new List<Category>();

@@ -17,6 +17,8 @@ public partial class Ticket
 
     public int StatusId { get; set; }
 
+    public bool? IsCreatedByUser { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public DateTime? UpdatedAt { get; set; }

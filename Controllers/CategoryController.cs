@@ -31,6 +31,36 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
+        [HttpPost("CreateCategoryRole")]
+        public async Task<ActionResult<object>> CreateCategoryRole([FromBody] DtoCategoryRole request)
+        {
+            try
+            {
+                return await _serviceCategory.CreateCategoryRole(request);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+        [HttpPost("DeleteRoleCategoryById/{id}")]
+        public async Task<bool> DeleteRoleCategoryById(int id)
+        {
+            try
+            {
+                return await _serviceCategory.DeleteRoleCategoryById(id);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
         [HttpPut("UpdateCategory")]
         public async Task<ActionResult<object>> UpdateCategory([FromBody] DtoCategory request)
         {
@@ -55,11 +85,25 @@ namespace SupportApi.Controllers
             var categories = await _serviceCategory.GetCategoryList();
             return Ok(categories);
         }
+        [HttpGet("GetCategoryListByUserId/{userId}")]
+        public async Task<IActionResult> GetCategoryListByUserId(int userId)
+        {
+            var categories = await _serviceCategory.GetCategoryListByUserId(userId);
+            return Ok(categories);
+        }
+
+        [HttpGet("GetCategoryRoleList")]
+        public async Task<IActionResult> GetCategoryRoleList()
+        {
+            var catRoleList = await _serviceCategory.GetCategoryRoleList();
+            return Ok(catRoleList);
+        }
+
         [HttpGet("GetPriorityLevel")]
         public async Task<IActionResult> GetPriorityLevel()
         {
             var priorityLevel = await _serviceCategory.GetPriorityLevel();
-            return Ok(priorityLevel);   
+            return Ok(priorityLevel);
         }
 
     }

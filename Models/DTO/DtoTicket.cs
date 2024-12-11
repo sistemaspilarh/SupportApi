@@ -22,7 +22,7 @@ namespace SupportApi.Models.DTO
         public int UserAttendId { get; set; } = 0;
         public string UserAttendEmail { get; set; } = string.Empty;
         public int SubCatId { get; set; } = 0;
-        public string ProcessedBy { get; set; } = string.Empty;
+        public int ProcessedBy { get; set; } = 0;
         public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string UserResponse {  get; set; } = string.Empty;
@@ -60,5 +60,10 @@ namespace SupportApi.Models.DTO
         public string EmailBody { get; set; } = string.Empty;
         public string SmsMessage { get; set; } = string.Empty;
         public List<TicketAttachments> Attachments { get; set; } = new List<TicketAttachments>();
+    }
+    public class GenericList
+    {
+        public int Id { get; set; } = 0;
+        public string Name { get; set; } = string.Empty;
     }
 }

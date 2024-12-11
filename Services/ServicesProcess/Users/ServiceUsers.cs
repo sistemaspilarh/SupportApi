@@ -1,14 +1,23 @@
 ﻿using Azure;
+using Azure.Core;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.JSInterop;
+using Org.BouncyCastle.Asn1.Ocsp;
 using SupportApi.Models;
 using SupportApi.Models.DTO;
 using SupportApi.Services.EmailService;
+using SupportApi.Services.ProcessQueue;
+using SupportApi.Services.SmsService;
 using System.IdentityModel.Tokens.Jwt;
+using System.Numerics;
+using System.Reflection.Metadata;
 using System.Security.Cryptography;
+using System.Security.Policy;
 using System.Text;
 namespace SupportApi.Services.ServicesProcess.Users
 {
@@ -18,11 +27,15 @@ namespace SupportApi.Services.ServicesProcess.Users
         private readonly SupportPilarhContext _context;
         private readonly IEmailService _emailService;
         private readonly ILogger<ServiceUsers> _logger;
+        private readonly ISmsService _smsService;
+        private readonly IBackgroundProcess _taskQueue;
 
-        public ServiceUsers(SupportPilarhContext context, IEmailService emailService, IConfiguration config, ILogger<ServiceUsers> logger)
+        public ServiceUsers(SupportPilarhContext context, IEmailService emailService, ISmsService smsService, IBackgroundProcess taskQueue, IConfiguration config, ILogger<ServiceUsers> logger)
         {
             _context = context;
             _emailService = emailService;
+            _smsService = smsService;
+            _taskQueue = taskQueue;
             _logger = logger;
             var masterKeySetting = config.GetSection("settings:masterKey").Value;
             if (masterKeySetting == null)
@@ -34,6 +47,35 @@ namespace SupportApi.Services.ServicesProcess.Users
                 masterKey = masterKeySetting;
             }
         }
+
+        private readonly string firmaHtml = $@"
+<table style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #2C3E50; border-radius: 20px; background-color: #f0f0f0; padding: 5px;'>
+    <tr>
+        <td >
+            <p style='font-weight: bold; margin: 0; font-size: 16px;'>INFORMÁTICA</p>
+            <p style='margin: 0;'>PILARH OPDF</p> 
+            <p style='margin: 5px 0;'>Correo Electrónico: <a href='mailto:sistemas@pilarh-opdf.org' style='color: #1a0dab;'>sistemas@pilarh-opdf.org</a></p> 
+            <p style='margin: 5px 0;  font-weight: bold;'>Teléfonos:</p>
+            <ul style='list-style-type: none; padding-left: 0; margin: 5px 0;'>
+                <li style='margin: 0;'>+504-2662-5663</li>
+                <li style='margin: 0;'>+504-2662-2749</li>
+                <li style='margin: 0;'>+504-2662-0723</li>
+            </ul>
+            <p style='margin: 5px 0; font-weight: bold;'>Extensiones:</p>
+            <ul style='list-style-type: none; padding-left: 0; margin: 5px 0;'>
+                <li style='margin: 0;'>Ext: 107</li>
+                <li style='margin: 0;'>Ext: 108</li>
+            </ul>
+        </td>
+    </tr>
+</table>";
+        private readonly string mensajeConfidencialidad = @"
+<p style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #555555;'>
+    Este mensaje y sus archivos adjuntos pueden contener información confidencial de PILARH OPDF. 
+    Si usted no es el destinatario previsto, por favor notifíquenos de inmediato y elimine este mensaje. 
+    Cualquier uso no autorizado de su contenido está prohibido.
+</p>";
+
         public async Task<ActionResult<object>> CreateUser(DtoUser request)
         {
             var response = new CreateTicketResponseDto();
@@ -72,31 +114,11 @@ namespace SupportApi.Services.ServicesProcess.Users
                 _context.Users.Add(user);
                 _context.SaveChanges();
                 //Send Email
-                string firmaHtml = $@"
-<table style='font-family: Segoe UI, Arial, sans-serif; font-size: 14px; color: #000000; border-radius: 20px; background-color: #f0f0f0; padding: 5px;'>
-    <tr>
-        <td style='padding: 5px;'>
-            <p style='font-weight: bold; margin: 0;'>INFORMÁTICA</p>
-            <p style='margin: 0;'>PILARH OPDF</p> 
-            <p style='margin: 0;'>Correo Electrónico: <a href='mailto:sistemas@pilarh-opdf.org' style='color: #1a0dab;'>sistemas@pilarh-opdf.org</a></p> 
-            <p style='margin: 0;'>Teléfono: +504-9971-4071</p>
-        </td>
-    </tr>
-</table>";
-                string mensajeConfidencialidad = @"
-<p style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #555555;'>
-    Este mensaje y sus archivos adjuntos pueden contener información confidencial de PILARH OPDF. 
-    Si usted no es el destinatario previsto, por favor notifíquenos de inmediato y elimine este mensaje. 
-    Cualquier uso no autorizado de su contenido está prohibido.
-</p>
-<p style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #555555;'>
-    Nota: El enlace para restablecer su contraseña es válido por 2 horas.
-</p>";
                 string cuerpoTxt = $@"
 <html>
 <body>
     <!-- Tabla para el degradado -->
-    <table cellpadding='0' cellspacing='0'>
+    <table cellpadding='0' cellspacing='0' style='font-family: Segoe UI, Arial, sans-serif; font-size: 13px; color: #2C3E50; padding: 5px;'> 
         <tr>
             <td>
                Hola {user.FirstName} {user.LastName}, Se ha registrado el correo {request.Email} , el cual servirá como usuario para el sistema de Soporte Técnico de Pilarh OPDF. 
@@ -104,7 +126,7 @@ namespace SupportApi.Services.ServicesProcess.Users
         </tr>
         <tr>
            <td>
-            Su contraseña temporal es la siguiente: {originalPass}
+            Tu contraseña temporal es la siguiente: {originalPass}
             </td>
         </tr>
     </table>
@@ -268,7 +290,7 @@ namespace SupportApi.Services.ServicesProcess.Users
                 return response;
             }
         }
-        public async Task<ActionResult<object>> ValidateUser(string email, string pass)
+        public async Task<ActionResult<object>> ValidateUser(string email, string pass, string pushToken)
         {
             var response = new CreateTicketResponseDto();
             string hash = string.Empty;
@@ -290,12 +312,31 @@ namespace SupportApi.Services.ServicesProcess.Users
                                   token,
                                   urlLink,
                                   roles = _context.UserRoles
-                                                  .Where(ur => ur.UserId == u.Id)
+                                                  .Where(ur => ur.UserId == u.Id & ur.State == true)
                                                   .Select(ur => ur.Role.RolName)
                                                   .ToList()
                               }).FirstOrDefaultAsync();
             if (user != null)
             {
+                if (pushToken.Length > 0)
+                {
+                    var UserDevice = await _context.UserDevices.Where(p => p.Email == email).FirstOrDefaultAsync();
+                    if (UserDevice != null)
+                    {
+                        UserDevice.DeviceToken = pushToken;
+                        await _context.SaveChangesAsync();
+                    }
+                    else
+                    {
+                        var file = new UserDevice
+                        {
+                            Email = email,
+                            DeviceToken = pushToken,
+                        };
+                        _context.UserDevices.Add(file);
+                        await _context.SaveChangesAsync();
+                    }
+                }
                 return user;
             }
             else
@@ -412,7 +453,8 @@ namespace SupportApi.Services.ServicesProcess.Users
                         x.State,
                         x.CreatedAt,
                         x.CreatedUser,
-                        x.UserName, x.Ip,
+                        x.UserName,
+                        x.Ip,
                     }).Select(g => new
                     {
                         g.Key.Id,
@@ -426,7 +468,7 @@ namespace SupportApi.Services.ServicesProcess.Users
                         g.Key.CreatedAt,
                         g.Key.CreatedUser,
                         g.Key.UserName,
-                        g.Key.Ip,   
+                        g.Key.Ip,
                         UserRoles = g.Where(x => x.UserRoleId != null).Select(x => new
                         {
                             x.RoleName,
@@ -537,34 +579,19 @@ namespace SupportApi.Services.ServicesProcess.Users
                     {
                         //le genero un token al usuario para enviarla en el enlace que le llega al correo
                         var token = Helpers.Helpers.TokenHandler.GenerateToken(request.Email, masterKey);
-                        string firmaHtml = $@"
-<table style='font-family: Segoe UI, Arial, sans-serif; font-size: 14px; color: #000000; border-radius: 20px; background-color: #f0f0f0; padding: 5px;'>
-    <tr>
-        <td style='padding: 5px;'>
-            <p style='font-weight: bold; margin: 0;'>INFORMÁTICA</p>
-            <p style='margin: 0;'>PILARH OPDF</p> 
-            <p style='margin: 0;'>Correo Electrónico: <a href='mailto:sistemas@pilarh-opdf.org' style='color: #1a0dab;'>sistemas@pilarh-opdf.org</a></p> 
-            <p style='margin: 0;'>Teléfono: +504-9971-4071</p>
-        </td>
-    </tr>
-</table>";
-                        string mensajeConfidencialidad = @"
-<p style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #555555;'>
-    Este mensaje y sus archivos adjuntos pueden contener información confidencial de PILARH OPDF. 
-    Si usted no es el destinatario previsto, por favor notifíquenos de inmediato y elimine este mensaje. 
-    Cualquier uso no autorizado de su contenido está prohibido.
-</p>
-<p style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px; color: #555555;'>
-    Nota: El enlace para restablecer su contraseña es válido por 2 horas.
-</p>";
                         string cuerpoTxt = $@"
 <html>
 <body>
     <!-- Tabla para el degradado -->
-    <table cellpadding='0' cellspacing='0'>
+    <table cellpadding='0' cellspacing='0' style='font-family: Segoe UI, Arial, sans-serif; font-size: 13px; color: #2C3E50; padding: 5px;' >
         <tr>
             <td>
                Hola {user.FirstName} {user.LastName}, para restablecer tu contraseña haz clic en el siguiente enlace: 
+            </td>
+        </tr>
+        <tr>
+           <td>
+            {urlLink}/ChangePass/?token={token}
             </td>
         </tr>
         <tr>
@@ -625,7 +652,7 @@ namespace SupportApi.Services.ServicesProcess.Users
         }
         public async Task<ActionResult<object>> ValidateToken(string token)
         {
-            
+
             return await Task.Run(() =>
             {
                 object jsonReturn;
@@ -741,6 +768,211 @@ namespace SupportApi.Services.ServicesProcess.Users
             var list = await _context.Roles
                 .OrderBy(c => c.RolName).ToListAsync();
             return list;
+        }
+        public async Task<ActionResult<object>> GenerateOTP(string email)
+        {
+            var response = new CreateTicketResponseDto();
+            try
+            {
+                var user = _context.Users.Where(u => u.Email == email).FirstOrDefault();
+                if (user != null)
+                {
+                    var phone = user.CellPhone;
+                    int secureOTP = GenerateSecureRandomNumber();
+                    string hash = "";
+                    var newOTP = secureOTP + masterKey;
+
+                    using (MD5 md5 = MD5.Create())
+                    {
+                        hash = Helpers.Helpers.GetMd5Hash(md5, newOTP);
+                    }
+                    var OTPFile = await _context.SecureOtps.Where(p => p.Email == email).FirstOrDefaultAsync();
+                    if (OTPFile != null)
+                    {
+                        OTPFile.Code = hash;
+                        OTPFile.DueDate = DateTime.Now.AddMinutes(30);
+                        await _context.SaveChangesAsync();
+                    }
+                    else
+                    {
+                        var file = new SecureOtp
+                        {
+                            Email = email,
+                            Code = hash,
+                            DueDate = DateTime.Now.AddMinutes(30)
+                        };
+                        _context.SecureOtps.Add(file);
+                        await _context.SaveChangesAsync();
+                    }
+                    if (!string.IsNullOrEmpty(phone))
+                    {
+                        //creo el mensaje para el movil
+                        var sb = new StringBuilder();
+                        sb.AppendLine($"Sitema de soporte Pilarh OPDF");
+                        sb.AppendLine($"Código de verificación: {secureOTP}");
+                        sb.AppendLine($"Este código tiene una duración de 30 minutos.");
+                        string smsMessage = sb.ToString();
+
+                        string codigoPais = "504";
+                        string cellPhone = codigoPais + phone;
+                        _taskQueue.EnqueueTask(async token =>
+                        {
+                            await SendSms(cellPhone, smsMessage);
+                        });
+                    }
+                    //Send Email
+                    string cuerpoTxt = $@"
+<html>
+<body>
+    <!-- Tabla para el degradado -->
+        <table cellpadding='0' cellspacing='0' style='font-family: Segoe UI, Arial, sans-serif; font-size: 13px; color: #2C3E50; padding: 5px;'> 
+        <tr>
+            <td>
+               Sistema de soporte Pilarh OPDF
+            </td>
+        </tr>
+        <tr>
+           <td>
+            Código de verificación: {secureOTP}
+            </td>
+        </tr>
+    </table>
+ <tr><td><hr style='border: none; border-top: 1px solid #2C3E50; margin: 10px 0;'></td></tr>
+{firmaHtml}
+<br><br>
+{mensajeConfidencialidad}
+</body>
+</html>
+";
+                    var dtoEmail = new DtoEmail
+                    {
+                        To = email.Trim(),
+                        Subject = "Código de verificación",
+                        Body = cuerpoTxt
+                    };
+                    _taskQueue.EnqueueTask(async token =>
+                    {
+                        await _emailService.SendEmail(dtoEmail);
+                    });
+
+
+                    response.Message = "Se genera el OTP";
+                    response.Code = 200;
+                    return response;
+                }
+                else
+                {
+                    response.Message = "Usuario no encontrado";
+                    response.Code = 400;
+                    return response;
+                }
+            }
+            catch (Exception ex)
+            {
+                response.Message = "Error: " + ex.Message;
+                response.Code = 400;
+                return response;
+            }
+        }
+        public async Task<ActionResult<object>> ValidateOTP(string email, string secureOTP)
+        {
+            var response = new CreateTicketResponseDto();
+            try
+            {
+                if (!string.IsNullOrEmpty(email))
+                {
+                    var OTPFile = await _context.SecureOtps.Where(o => o.Email == email).FirstOrDefaultAsync();
+                    if (OTPFile != null)
+                    {
+                        string hashedOTP = string.Empty;
+                        secureOTP += masterKey;
+                        using (MD5 md5 = MD5.Create())
+                        {
+                            hashedOTP = Helpers.Helpers.GetMd5Hash(md5, secureOTP);
+                        }
+
+                        if (OTPFile.Code == hashedOTP)
+                        {
+                            var dueDate = OTPFile.DueDate;
+                            if (DateTime.Now <= dueDate)
+                            {
+                                string token = Helpers.Helpers.TokenHandler.GenerateToken(email, masterKey);
+
+                                response.Code = 200;
+                                response.Message = "OK";
+                                response.IsValid = true;
+                                response.Token = token;
+                                return response;
+                            }
+                            else
+                            {
+                                response.Code = 400;
+                                response.Message = "El código expiró.";
+                                response.IsValid = false;
+                                return response;
+                            }
+                        }
+                        else
+                        {
+                            response.Code = 400;
+                            response.Message = "El código no es válido";
+                            response.IsValid = false;
+                            return response;
+                        }
+                    }
+                    else
+                    {
+                        response.Code = 400;
+                        response.Message = "El código no es válido";
+                        response.IsValid = false;
+                        return response;
+                    }
+                }
+                else
+                {
+                    response.Code = 400;
+                    response.Message = "Ingresa un email";
+                    response.IsValid = false;
+                    return response;
+                }
+            }
+            catch (Exception ex)
+            {
+                response.Code = 400;
+                response.Message = ex.Message;
+                response.IsValid = false;
+                return response;
+            }
+        }
+        private async Task SendSms(string cellPhone, string smsMessage)
+        {
+            try
+            {
+                var dtoSms = new DtoSms
+                {
+                    Misdn = cellPhone,
+                    Message = smsMessage,
+                };
+                await _smsService.SendMessage(dtoSms);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Método: {MethodName} - Error enviando mensaje de texto al número: {numero} - Error: {exMessage}", nameof(SendSms), cellPhone, ex.Message.ToString());
+                throw;
+            }
+
+        }
+        int GenerateSecureRandomNumber()
+        {
+            using (var rng = RandomNumberGenerator.Create())
+            {
+                byte[] buffer = new byte[2]; // 2 bytes son suficientes para representar números hasta 65535
+                rng.GetBytes(buffer);
+                int value = BitConverter.ToUInt16(buffer, 0);
+
+                // Asegurarse de que el número esté entre 1000 y 9999
+                return 1000 + (value % 9000);
+            }
         }
     }
 }
