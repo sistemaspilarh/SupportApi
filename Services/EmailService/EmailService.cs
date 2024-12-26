@@ -4,6 +4,8 @@ using MimeKit.Text;
 using MimeKit;
 using SupportApi.Models.DTO;
 using Microsoft.AspNetCore.Mvc;
+using SupportApi.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace SupportApi.Services.EmailService
 {
@@ -11,9 +13,11 @@ namespace SupportApi.Services.EmailService
     {
         private readonly IConfiguration _config;
         private readonly HttpClient _httpClient;
+        private readonly SupportPilarhContext _context;
 
-        public EmailService(IConfiguration config, HttpClient httpClient)
+        public EmailService(SupportPilarhContext context, IConfiguration config, HttpClient httpClient)
         {
+            _context = context;
             _config = config;
             _httpClient = httpClient;
         }
@@ -103,6 +107,48 @@ namespace SupportApi.Services.EmailService
 
             var response = await _httpClient.PostAsJsonAsync("https://exp.host/--/api/v2/push/send", payload);
             return response.IsSuccessStatusCode;
+        }
+        public async Task<bool> SendNotificationBatchAsync(string title, string message)
+        {
+            var users = await _context.UserDevices
+                .Where(u => !string.IsNullOrEmpty(u.DeviceToken))
+                .GroupBy(u => u.DeviceToken)
+                .Select(g => g.Key)
+                .ToListAsync();
+            var tasks = new List<Task>();
+
+            foreach (var deviceToken in users)
+            {
+                var payload = new
+                {
+                    to = deviceToken,
+                    title,
+                    body = message
+                };
+                tasks.Add(SendNotification(payload));
+            }
+            try
+            {
+                await Task.WhenAll(tasks); 
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                return false;
+            }
+        }
+        private async Task SendNotification(object payload)
+        {
+            try
+            {
+                var response = await _httpClient.PostAsJsonAsync("https://exp.host/--/api/v2/push/send", payload);
+                response.EnsureSuccessStatusCode();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error enviando notificación: {ex.Message}");
+            }
         }
     }
 }

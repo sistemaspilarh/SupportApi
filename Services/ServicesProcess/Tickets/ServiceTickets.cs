@@ -233,18 +233,20 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 string smsMessage = sb.ToString();
 
                 string codigoPais = "504";
-
+                string pushMsg = $@"El usuario {userFrom?.Email} solicita soporte.";
                 if (uniqueContacts.Count > 0)
                 {
                     foreach (var item in uniqueContacts)
                     {
+                        var deviceToken = _context.UserDevices.Where(ud => ud.Email == item.Email).FirstOrDefault();
                         string cellPhone = codigoPais + item.CellPhone;
                         // Agregar tareas de envío de mensajes y correos a la cola
+                        await _emailService.SendNotificationAsync(deviceToken?.DeviceToken ?? "", "Nueva solicitud de soporte", pushMsg);
+
                         _taskQueue.EnqueueTask(async token =>
                         {
                             // Enviar SMS
-                            await SendSms(cellPhone, smsMessage);
-
+                            //    await SendSms(cellPhone, smsMessage);
                             // Enviar correo electrónico
                             await SendEmail(request, item.Email, cuerpoTxt, "Nueva solicitud de soporte");
                         });
@@ -415,18 +417,17 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 string pushMsg = "";
                 var sb = new StringBuilder();
                 string subject = "";
-                var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == ticket.CreatedUser);                
-                var userDevice = await _context.UserDevices.FirstOrDefaultAsync(du  => du.Email == user.Email);
+                var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == ticket.CreatedUser);
+                var userDevice = await _context.UserDevices.FirstOrDefaultAsync(du => du.Email == user.Email);
                 var cat = await _context.Categories.FirstOrDefaultAsync(c => c.Id == ticket.CategoryId);
                 //realizo validaciones para el envio de mensajeria
                 //1. Valido si el ticket se esta atendiendo
                 if (request?.StatusId == 2 && previousStatudId == 1)
                 {
                     pushMsg = $@"Su ticket con el ID {ticket?.Id} es atendido por {request.ProcessedBy.ToLower()}";
-                    _taskQueue.EnqueueTask(async token =>
-                    {
-                        await _emailService.SendNotificationAsync(userDevice.DeviceToken, "Ticket atendido", pushMsg);
-                    });
+
+                    await _emailService.SendNotificationAsync(userDevice?.DeviceToken ?? "", "Ticket atendido", pushMsg);
+
                     cuerpoTxt = $@"
 <html>
 <body>
@@ -545,10 +546,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 if (request?.StatusId == 3)
                 {
                     pushMsg = $@"Su ticket con el ID {ticket?.Id} ha sido marcado como resuelto.";
-                    _taskQueue.EnqueueTask(async token =>
-                    {
-                        await _emailService.SendNotificationAsync(userDevice.DeviceToken, "Ticket atendido", pushMsg);
-                    });
+                    await _emailService.SendNotificationAsync(userDevice?.DeviceToken ?? "", "Ticket resuelto", pushMsg);
                     cuerpoTxt = $@"
 <html>
 <body>
@@ -667,11 +665,9 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 }
 
                 //creo el mensaje para el movil
-
                 string smsMessage = sb.ToString();
 
                 string codigoPais = "504";
-
 
                 if (request?.StatusId == 4)
                 {
@@ -712,7 +708,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 }
                 else
                 {
-                    
+
 
                     if (user != null)
                     {
@@ -740,7 +736,6 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                         });
                     }
                 }
-
                 response.Message = "Se registró con éxito";
                 response.Code = 200;
                 _logger.LogInformation("Informativo - Método: {MethodName} - Se procesó con éxito el ticket con id: {idTicket} - Estado previo: {prevStatus} - Estado nuevo: {newStatus}", nameof(ProcessTicket), request?.TicketId, previousStatus?.StatusName, newStatus?.StatusName);
@@ -754,7 +749,6 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 _logger.LogError("Método: {MethodName} - Error procesando el ticket - ID del ticket: {idTicket} - Error: {exMessage}", nameof(ProcessTicket), request.TicketId, ex.Message.ToString());
                 return response;
             }
-
         }
         public async Task<ActionResult<object>> CloseTicket(ProcessTicket request)
         {
@@ -1629,11 +1623,11 @@ group by u.id, u.email";
                                       t.Title,
                                       t.CategoryId
                                   }).ToList();
-                if (dueTickets.Count == 0) 
-                { 
-                    response.Message = "No hay tickets por cerrar"; 
-                    response.Code = 200; 
-                    return response; 
+                if (dueTickets.Count == 0)
+                {
+                    response.Message = "No hay tickets por cerrar";
+                    response.Code = 200;
+                    return response;
                 }
 
                 foreach (var dt in dueTickets)

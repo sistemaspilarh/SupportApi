@@ -64,7 +64,7 @@ builder.Services.AddAuthentication(config =>
         ValidateAudience = false
     };
 });
-
+builder.Services.AddHttpClient();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IServiceUsers, ServiceUsers>();
 builder.Services.AddScoped<IServiceCategory, ServiceCategory>();

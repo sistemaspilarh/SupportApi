@@ -9,7 +9,7 @@ using SupportApi.Services.SmsService;
 namespace SupportApi.Controllers
 {
     [Route("api/[controller]")]
-    [ApiController]    
+    [ApiController]
     public class TicketController(IServiceTickets serviceTickets, IEmailService emailService, ISmsService smsService) : ControllerBase
     {
         private readonly IServiceTickets _serviceTicket = serviceTickets;
@@ -18,7 +18,7 @@ namespace SupportApi.Controllers
 
         [HttpPost("CreateTicket")]
         [Authorize]
-        
+
         public async Task<ActionResult<object>> CreateTicket([FromBody] DtoTicket request)
         {
             try
@@ -114,7 +114,7 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
-     
+
         [HttpPost("CreateManualTicket")]
         [Authorize]
         public async Task<ActionResult<object>> CreateManualTicket([FromBody] DtoManualTicket request)
@@ -134,7 +134,7 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
-   
+
         [HttpGet("GetTicketsList/{userId}")]
         [Authorize]
         public async Task<IActionResult> GetTicketsList(int userId)
@@ -155,7 +155,7 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
-   
+
         [HttpGet("GetTickestListAll")]
         [Authorize]
         public async Task<IActionResult> GetTickestListAll()
@@ -176,7 +176,7 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
-   
+
         [HttpGet("GetUserListAdmin/{idCat}")]
         [Authorize]
         public async Task<IActionResult> GetUserListAdmin(int idCat)
@@ -197,7 +197,7 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
-    
+
         [HttpPost("SendEmail")]
         [Authorize]
         public async Task<ActionResult<object>> SendEmail([FromBody] DtoEmail request)
@@ -217,7 +217,46 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
-   
+        [HttpPost("SendPushNot/{deviceToken}/{title}/{message}")]
+        [Authorize]
+        public async Task<ActionResult<object>> SendPushNot(string deviceToken, string title, string message)
+        {
+            try
+            {
+                return await _emailService.SendNotificationAsync(deviceToken, title, message);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+
+        [HttpPost("SendNotificationBatchAsync/{title}/{message}")]
+        [Authorize]
+        public async Task<ActionResult<object>> SendNotificationBatchAsync(string title, string message)
+        {
+            try
+            {
+                return await _emailService.SendNotificationBatchAsync(title, message);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+
         [HttpPost("SendMessage")]
         [Authorize]
         public async Task<ActionResult<object>> SendMessage(DtoSms request)
@@ -237,7 +276,7 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
-  
+
         [HttpGet("GetTicketHistory/{idTicket}")]
         [Authorize]
         public async Task<IActionResult> GetTicketHistory(int idTicket)
@@ -271,7 +310,7 @@ namespace SupportApi.Controllers
 
             return File(fileDto.FileData, fileDto.ContentType, fileDto.FileName);
         }
-   
+
         [HttpGet("DownloadFileMsg/{id}")]
         [Authorize]
         public async Task<IActionResult> DownloadFileMsg(int id)

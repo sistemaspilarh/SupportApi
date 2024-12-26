@@ -318,7 +318,7 @@ namespace SupportApi.Services.ServicesProcess.Users
                               }).FirstOrDefaultAsync();
             if (user != null)
             {
-                if (pushToken.Length > 0)
+                if (pushToken != "web")
                 {
                     var UserDevice = await _context.UserDevices.Where(p => p.Email == email).FirstOrDefaultAsync();
                     if (UserDevice != null)
