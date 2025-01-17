@@ -123,15 +123,16 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 await _context.SaveChangesAsync();
 
                 //find users assigned to the functions category
-                var users = (from fc in _context.FunctionCategories
-                             join uf in _context.UserFunctions on fc.FunctionId equals uf.FunctionId
-                             join u in _context.Users on uf.UserId equals u.Id
-                             join ur in _context.UserRoles on u.Id equals ur.UserId
-                             join r in _context.Roles on ur.RoleId equals r.Id
+                var users = (from fc in _context.FunctionCategories.AsNoTracking()
+                             join uf in _context.UserFunctions.AsNoTracking() on fc.FunctionId equals uf.FunctionId
+                             join u in _context.Users.AsNoTracking() on uf.UserId equals u.Id
+                             join ur in _context.UserRoles.AsNoTracking() on u.Id equals ur.UserId
+                             join r in _context.Roles.AsNoTracking() on ur.RoleId equals r.Id
                              where fc.CategoryId == request.CategoryID
                              && uf.State == true
                              && fc.State == true
                              && u.State == true
+                             && ur.State == true
                              && (r.RolName == "Administrador" || r.RolName == "Operativo") //Filtro por roles a los usuarios que les tiene que llegar el correo si su cargo esta relacionado con la categoria
                              select new
                              {
@@ -241,13 +242,14 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                         var deviceToken = _context.UserDevices.Where(ud => ud.Email == item.Email).FirstOrDefault();
                         string cellPhone = codigoPais + item.CellPhone;
                         // Agregar tareas de envío de mensajes y correos a la cola
-                        await _emailService.SendNotificationAsync(deviceToken?.DeviceToken ?? "", "Nueva solicitud de soporte", pushMsg);
+                        if (deviceToken != null)
+                        {
+                            await _emailService.SendNotificationAsync(deviceToken?.DeviceToken ?? "", "Nueva solicitud de soporte", pushMsg);
+                        }
+
 
                         _taskQueue.EnqueueTask(async token =>
                         {
-                            // Enviar SMS
-                            //    await SendSms(cellPhone, smsMessage);
-                            // Enviar correo electrónico
                             await SendEmail(request, item.Email, cuerpoTxt, "Nueva solicitud de soporte");
                         });
                     }
@@ -279,9 +281,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
         public async Task<ActionResult<object>> ProcessTicket(ProcessTicket request)
         {
             var response = new CreateTicketResponseDto();
-
             using var transaction = await _context.Database.BeginTransactionAsync();
-
             try
             {
                 var urlLink = _context.Settings.Where(s => s.State == true).FirstOrDefault()?.UrlLink;
@@ -320,6 +320,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 await _context.SaveChangesAsync();
 
                 var userAssigned = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.ProcessedBy);
+
                 // valido si el estado que viene es igual a atendido y que ademas de eso el estado previo
                 // sea diferente de atendido con esto se que el ticket no estaba asignado y lo asigno
                 if (request.StatusId == 2 && previousStatudId == 1)
@@ -366,7 +367,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 //valido que el estado previo sea igual a atendido y que ademas el estado que viene sea igual a 'resuelto'
                 //esto me permite poder saber que el ticket se esta finalizando
 
-                if (previousStatudId == 2 && request.StatusId == 3)
+                if ((previousStatudId == 2 || previousStatudId == 4) && request.StatusId == 3)
                 {
                     //Agregar adjuntos del usuario
                     if (request.Attachments != null)
@@ -481,6 +482,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 //2. valido que solo sea una respuesta al usuario
                 if (request?.StatusId == 2 && previousStatudId == 2)
                 {
+                    var userAttend = await _context.TicketAssigments.Include(ta => ta.Ticket).FirstOrDefaultAsync(ta => ta.TicketId == ticket.Id);
                     cuerpoTxt = $@"
 <html>
 <body>
@@ -708,29 +710,51 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 }
                 else
                 {
-
-
                     if (user != null)
                     {
                         // Agregar tareas de envío de mensajes y correos a la cola
+                        string userNameCell = "";
+                        string userNameEmail = "";
+                        if (request?.StatusId == 2 && previousStatudId == 2)
+                        {
+                            var userAttend = await _context.TicketAssigments
+                                .Where(ta => ta.UserId != null & ta.TicketId == ticket.Id )
+                                .Include(ta => ta.Ticket)
+                                .Include(ta => ta.User).FirstOrDefaultAsync();
+                            if (user?.Email == request?.ProcessedBy)
+                            {
+                                userNameCell = userAttend?.User?.CellPhone ?? "";
+                                userNameEmail = userAttend?.User?.Email ?? "";
+                            }
+                            else
+                            {
+                                userNameCell = user?.CellPhone ?? "";
+                                userNameEmail = user?.Email ?? "";
+                            }
+                        }
+                        else
+                        {
+                            userNameCell = user?.CellPhone ?? "";
+                            userNameEmail = user?.Email ?? "";
+                        }
                         _taskQueue.EnqueueTask(async token =>
                         {
                             if (user?.CellPhone != null)
                             {
-                                string cellPhone = codigoPais + user?.CellPhone;
+                                string cellPhone = codigoPais + userNameCell;
                                 // Enviar SMS                        
                                 await SendSms(cellPhone, smsMessage);
                             }
                             if (user?.Email != null)
                             {
                                 // Enviar correo electrónico realizando validaciones para enviar adjuntos
-                                if (request.Attachments != null)
+                                if (request?.Attachments != null)
                                 {
-                                    await SendEmailAttachments(request, user.Email, cuerpoTxt, subject);
+                                    await SendEmailAttachments(request, userNameEmail, cuerpoTxt, subject);
                                 }
                                 else
                                 {
-                                    await SendEmailNormal(user.Email, cuerpoTxt, subject);
+                                    await SendEmailNormal(userNameEmail, cuerpoTxt, subject);
                                 }
                             }
                         });
@@ -1128,11 +1152,11 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                     await _context.SaveChangesAsync();
                 }
                 // Guardar el historial de estado (Ingresado)
-                await AddTicketStatusHistory(ticket.Id, request.Description.Trim().ToUpper(), 1, null, usuarioAtendido.Email);
+                await AddTicketStatusHistory(ticket.Id, request.Description.Trim().ToUpper(), null, 1, null, usuarioAtendido?.Email ?? "");
                 // Guardar el siguiente estado (Atendido)
-                await AddTicketStatusHistory(ticket.Id, $"Ticket atendido por {request.UserAttendEmail}", 2, 1, request.UserAttendEmail);
+                await AddTicketStatusHistory(ticket.Id, $"Ticket atendido por {request.UserAttendEmail}", null, 2, 1, request.UserAttendEmail);
                 // Guardar el estado final (resuelto)
-                var finalTicketHistory = await AddTicketStatusHistory(ticket.Id, request.UserResponse.Trim().ToUpper(), 3, 2, request.UserAttendEmail);
+                var finalTicketHistory = await AddTicketStatusHistory(ticket.Id, request.UserResponse.Trim().ToUpper(), request.SResponse, 3, 2, request.UserAttendEmail);
                 //agrego adjuntos que van en la finalizacion del ticket
                 if (request.AttachmentsSolution?.Count > 0)
                 {
@@ -1144,7 +1168,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                             FileName = file.FileName,
                             ContentType = file.ContentType,
                             FileData = file.FileData,
-                            IsTechSolution = false,
+                            IsTechSolution = true,
                             CreatedAt = DateTime.Now
                         };
                         _context.TicketAttachmentHistories.Add(ticketAttachmentHistory);
@@ -1261,6 +1285,16 @@ namespace SupportApi.Services.ServicesProcess.Tickets
         <tr><td><hr style='border: none; border-top: 1px solid #2C3E50; margin: 10px 0;'></td></tr>
         <tr>
             <td >
+              <b>Título:</b> {ticket?.Title ?? ""}
+            </td>
+        </tr>
+        <tr>
+            <td >
+              <b>Descripción:</b> {ticket?.Description ?? ""}
+            </td>
+        </tr>
+        <tr>
+            <td >
               <b>Fecha y hora:</b> {DateTime.Now}
             </td>
         </tr>
@@ -1296,8 +1330,9 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 var users = (from u in _context.Users
                              join ur in _context.UserRoles on u.Id equals ur.UserId
                              join r in _context.Roles on ur.RoleId equals r.Id
-                             where u.State == true
-                             && (r.RolName == "Administrador" || r.RolName == "Operativo") //Filtro por roles a los usuarios que les tiene que llegar el correo
+                             where u.State == true && ur.State == true
+                             && (r.RolName == "Administrador" || r.RolName == "Operativo")
+                             //Filtro por roles a los usuarios que les tiene que llegar el correo
                              select new
                              {
                                  u.Email,
@@ -1319,24 +1354,36 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                         // Agregar tareas de envío de mensajes y correos a la cola
                         _taskQueue.EnqueueTask(async token =>
                         {
-                            // Enviar SMS
-                            //        await SendSms(cellPhone, smsMessage);
-
-                            // Enviar correo electrónico
-                            await SendEmailTM(request, item.Email, cuerpoTxt, subject);
+                            try
+                            {
+                                await SendEmailTM(request, item.Email, cuerpoTxt, subject);
+                            }
+                            catch (Exception ex)
+                            {
+                                _logger.LogError(ex, "Error al enviar correo a {Email}", item.Email);
+                                throw;
+                            }
                         });
                     }
 
-                    _taskQueue.EnqueueTask(async token =>
+                    if (!string.IsNullOrEmpty(usuarioAtendido?.Email))
                     {
-                        await SendEmailTM(request, usuarioAtendido?.Email ?? "", cuerpoTxtUser, subject);
-                    });
+                        try
+                        {
+                            await SendEmailTM(request, usuarioAtendido.Email, cuerpoTxtUser, subjectUser);
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogError(ex, "Error al enviar correo a usuario atendido {Email}", usuarioAtendido.Email);
+                            throw;
+                        }
+                    }
 
                     await transaction.CommitAsync();
                     // Respuesta exitosa
                     response.Message = "Se registró con éxito";
                     response.Code = 200;
-                    _logger.LogInformation("Informativo - Método: {MethodName} - Se registró manualmentee con éxito el ticket con id: {idTicket} - Procesa: {processedBy}", nameof(CreateManualTicket), ticket?.Id, request?.ProcessedBy);
+                    _logger.LogInformation("Informativo - Método: {MethodName} - Se registró manualmente con éxito el ticket con id: {idTicket} - Procesa: {processedBy}", nameof(CreateManualTicket), ticket?.Id, request?.ProcessedBy);
                     return response;
                 }
                 else
@@ -1473,7 +1520,7 @@ join support.functions f on fc.functionID = f.id
 join support.users u on uf.userID = u.id
 join support.userRoles ur on ur.userID = u.id
 join support.roles r on ur.roleID = r.id
-where fc.categoryID = @idCat and r.rolName in('Administrador', 'Operativo') and ur.[state] = 1 and uf.[state] = 1 and fc.[state] = 1
+where fc.categoryID = @idCat and r.rolName in('Administrador', 'Operativo') and ur.[state] = 1 and uf.[state] = 1 and fc.[state] = 1 and u.[state] = 1
 group by u.id, u.email";
                     cmd.CommandText = (query);
                     cmd.CommandType = System.Data.CommandType.Text;
@@ -1558,6 +1605,15 @@ group by u.id, u.email";
         {
             try
             {
+                var attachmentTickets = await _context.TicketAttachments
+                    .Where(t => t.TicketId == idTicket)
+                    .Select(t => new
+                    {
+                        t.Id,
+                        t.FileName,
+                        t.ContentType
+                    })
+                    .ToListAsync();
                 var list = from th in _context.TicketStatusHistories
                            .Where(th => th.TicketId == idTicket)
                            join ns in _context.Statuses on th.NewStatusId equals ns.Id into nsGroup
@@ -1576,6 +1632,7 @@ group by u.id, u.email";
                                th.ProcessedBy,
                                th.ProcessedAt,
                                ns.Orden,
+                               AttachmentTickets = attachmentTickets,
                                Attachments = attachmentsGroup.Select(a => new
                                {
                                    a.Id,
@@ -1871,7 +1928,6 @@ group by u.id, u.email";
                 _logger.LogError("Método: {MethodName} - Error enviando correo a la direccion {email} - Error: {exMessage}", nameof(SendEmail), email, ex.Message.ToString());
                 throw;
             }
-
         }
         private async Task SendEmailAttachments(ProcessTicket request, string email, string cuerpoTxt, string subject)
         {
@@ -1942,12 +1998,13 @@ group by u.id, u.email";
 
             return char.ToUpper(input[0]) + input.Substring(1).ToLower();
         }
-        private async Task<TicketStatusHistory> AddTicketStatusHistory(int ticketId, string comment, int statusId, int? prevStatusId, string processedBy)
+        private async Task<TicketStatusHistory> AddTicketStatusHistory(int ticketId, string coment, string? comentSolution, int statusId, int? prevStatusId, string processedBy)
         {
             var ticketHistory = new TicketStatusHistory
             {
                 TicketId = ticketId,
-                Coment = comment,
+                Coment = coment,
+                ComentSolution = comentSolution,
                 PreviousStatusId = prevStatusId,
                 NewStatusId = statusId,
                 ProcessedAt = DateTime.Now,

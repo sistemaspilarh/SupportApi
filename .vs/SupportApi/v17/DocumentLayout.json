@@ -1,7 +1,80 @@
 {
   "Version": 1,
   "WorkspaceRootPath": "C:\\Sources\\repos\\SupportApi\\",
-  "Documents": [],
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\servicesprocess\\tickets\\servicetickets.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\servicesprocess\\tickets\\servicetickets.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\servicesprocess\\functions\\servicefunctions.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\servicesprocess\\functions\\servicefunctions.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\servicesprocess\\users\\iserviceusers.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\servicesprocess\\users\\iserviceusers.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\servicesprocess\\users\\serviceusers.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\servicesprocess\\users\\serviceusers.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\processqueue\\backgroundprocess.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\processqueue\\backgroundprocess.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\models\\dto\\dtocategoryrole.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:models\\dto\\dtocategoryrole.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\servicesprocess\\categories\\servicecategory.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\servicesprocess\\categories\\servicecategory.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\servicesprocess\\functions\\iservicefunctions.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\servicesprocess\\functions\\iservicefunctions.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\controllers\\functioncontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:controllers\\functioncontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\processqueue\\ibackgroundprocess.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\processqueue\\ibackgroundprocess.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\models\\supportpilarhcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:models\\supportpilarhcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\controllers\\reportcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:controllers\\reportcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\controllers\\branchcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:controllers\\branchcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\servicesprocess\\branches\\servicebranch.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\servicesprocess\\branches\\servicebranch.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\smsservice\\ismsservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\smsservice\\ismsservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\smsservice\\smsservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\smsservice\\smsservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
@@ -9,7 +82,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": -1,
+          "SelectedChildIndex": 15,
           "Children": [
             {
               "$type": "Bookmark",
@@ -50,6 +123,230 @@
             {
               "$type": "Bookmark",
               "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Program.cs",
+              "RelativeDocumentMoniker": "Program.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Program.cs",
+              "RelativeToolTip": "Program.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-16T22:32:16.88Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\appsettings.json",
+              "RelativeDocumentMoniker": "appsettings.json",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\appsettings.json",
+              "RelativeToolTip": "appsettings.json",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAUAAAAkAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2025-01-16T20:34:28.318Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "IServiceUsers.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Users\\IServiceUsers.cs",
+              "RelativeDocumentMoniker": "Services\\ServicesProcess\\Users\\IServiceUsers.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Users\\IServiceUsers.cs",
+              "RelativeToolTip": "Services\\ServicesProcess\\Users\\IServiceUsers.cs",
+              "ViewState": "AQIAAAUAAAAAAAAAAAAxwAsAAABJAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-16T16:07:12.225Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "ServiceUsers.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Users\\ServiceUsers.cs",
+              "RelativeDocumentMoniker": "Services\\ServicesProcess\\Users\\ServiceUsers.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Users\\ServiceUsers.cs",
+              "RelativeToolTip": "Services\\ServicesProcess\\Users\\ServiceUsers.cs",
+              "ViewState": "AQIAAKoAAAAAAAAAAAA9wFQBAAAaAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-16T14:29:51.567Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 9,
+              "Title": "IServiceFunctions.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Functions\\IServiceFunctions.cs",
+              "RelativeDocumentMoniker": "Services\\ServicesProcess\\Functions\\IServiceFunctions.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Functions\\IServiceFunctions.cs",
+              "RelativeToolTip": "Services\\ServicesProcess\\Functions\\IServiceFunctions.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAkAAAAoAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-15T15:17:22.717Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "ServiceTickets.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Tickets\\ServiceTickets.cs",
+              "RelativeDocumentMoniker": "Services\\ServicesProcess\\Tickets\\ServiceTickets.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Tickets\\ServiceTickets.cs",
+              "RelativeToolTip": "Services\\ServicesProcess\\Tickets\\ServiceTickets.cs",
+              "ViewState": "AQIAAGwBAAAAAAAAAAAQwIcBAAAVAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-03T15:24:26.895Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "BackgroundProcess.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\ProcessQueue\\BackgroundProcess.cs",
+              "RelativeDocumentMoniker": "Services\\ProcessQueue\\BackgroundProcess.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\ProcessQueue\\BackgroundProcess.cs",
+              "RelativeToolTip": "Services\\ProcessQueue\\BackgroundProcess.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAoAAAAJAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-14T21:30:51.974Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "ServiceFunctions.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Functions\\ServiceFunctions.cs",
+              "RelativeDocumentMoniker": "Services\\ServicesProcess\\Functions\\ServiceFunctions.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Functions\\ServiceFunctions.cs",
+              "RelativeToolTip": "Services\\ServicesProcess\\Functions\\ServiceFunctions.cs",
+              "ViewState": "AQIAAIoAAAAAAAAAAAA1wJ0AAAA3AAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-10T16:47:30.509Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "DtoCategoryRole.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Models\\DTO\\DtoCategoryRole.cs",
+              "RelativeDocumentMoniker": "Models\\DTO\\DtoCategoryRole.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Models\\DTO\\DtoCategoryRole.cs",
+              "RelativeToolTip": "Models\\DTO\\DtoCategoryRole.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAcAAAAIAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-04T16:42:48.658Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "ServiceCategory.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Categories\\ServiceCategory.cs",
+              "RelativeDocumentMoniker": "Services\\ServicesProcess\\Categories\\ServiceCategory.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Categories\\ServiceCategory.cs",
+              "RelativeToolTip": "Services\\ServicesProcess\\Categories\\ServiceCategory.cs",
+              "ViewState": "AQIAABAAAAAAAAAAAAAgwE0AAAAEAQAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-15T15:42:41.77Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 10,
+              "Title": "FunctionController.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Controllers\\FunctionController.cs",
+              "RelativeDocumentMoniker": "Controllers\\FunctionController.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Controllers\\FunctionController.cs",
+              "RelativeToolTip": "Controllers\\FunctionController.cs",
+              "ViewState": "AQIAAB4AAAAAAAAAAAApwE4AAAAPAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-15T15:17:46.198Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 15,
+              "Title": "ServiceBranch.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Branches\\ServiceBranch.cs",
+              "RelativeDocumentMoniker": "Services\\ServicesProcess\\Branches\\ServiceBranch.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Branches\\ServiceBranch.cs",
+              "RelativeToolTip": "Services\\ServicesProcess\\Branches\\ServiceBranch.cs",
+              "ViewState": "AQIAAHQAAAAAAAAAAAAIwBMAAABPAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-04T14:38:34.04Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 12,
+              "Title": "SupportPilarhContext.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Models\\SupportPilarhContext.cs",
+              "RelativeDocumentMoniker": "Models\\SupportPilarhContext.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Models\\SupportPilarhContext.cs",
+              "RelativeToolTip": "Models\\SupportPilarhContext.cs",
+              "ViewState": "AQIAADAAAAAAAAAAAAAgwDsAAAAvAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-14T20:22:05.314Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 11,
+              "Title": "IBackgroundProcess.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\ProcessQueue\\IBackgroundProcess.cs",
+              "RelativeDocumentMoniker": "Services\\ProcessQueue\\IBackgroundProcess.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\ProcessQueue\\IBackgroundProcess.cs",
+              "RelativeToolTip": "Services\\ProcessQueue\\IBackgroundProcess.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-14T21:32:04.538Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 17,
+              "Title": "SmsService.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\SmsService\\SmsService.cs",
+              "RelativeDocumentMoniker": "Services\\SmsService\\SmsService.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\SmsService\\SmsService.cs",
+              "RelativeToolTip": "Services\\SmsService\\SmsService.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAABcAAAAdAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-04T14:36:43.774Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 16,
+              "Title": "ISmsService.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\SmsService\\ISmsService.cs",
+              "RelativeDocumentMoniker": "Services\\SmsService\\ISmsService.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\SmsService\\ISmsService.cs",
+              "RelativeToolTip": "Services\\SmsService\\ISmsService.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-04T14:36:13.305Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 14,
+              "Title": "BranchController.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Controllers\\BranchController.cs",
+              "RelativeDocumentMoniker": "Controllers\\BranchController.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Controllers\\BranchController.cs",
+              "RelativeToolTip": "Controllers\\BranchController.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAwAAAAwAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-04T17:12:27.225Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 13,
+              "Title": "ReportController.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Controllers\\ReportController.cs",
+              "RelativeDocumentMoniker": "Controllers\\ReportController.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Controllers\\ReportController.cs",
+              "RelativeToolTip": "Controllers\\ReportController.cs",
+              "ViewState": "AQIAAAsAAAAAAAAAAAAxwBAAAAA8AAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-01-09T15:22:58.94Z"
             }
           ]
         }

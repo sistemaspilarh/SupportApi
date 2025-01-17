@@ -64,14 +64,18 @@ namespace SupportApi.Services.ServicesProcess.Categories
             var response = new CreateTicketResponseDto();
             try
             {
-                if(request.SubCategories != null)
+                if (request.SubCategories != null)
                 {
                     foreach (var file in request.SubCategories)
                     {
-                        var categoryRoleData = await _context.CategoryRoleAccesses.FirstOrDefaultAsync(cr => cr.RoleId == request.RoleId & cr.CategoryId == request.CategoryId & cr.SubCategoryId == file.Id);
+                        var categoryRoleData = await _context.CategoryRoleAccesses
+                            .Include(cr => cr.Role)
+                            .Include(cr => cr.Category)
+                            .Include(cr => cr.SubCategory)
+                            .FirstOrDefaultAsync(cr => cr.RoleId == request.RoleId & cr.CategoryId == request.CategoryId & cr.SubCategoryId == file.Id);
                         if (categoryRoleData != null)
                         {
-                            response.Message = "Este permiso ya se encuentra registrado. roleId: " + request.RoleId + " CategoriaId: " + request.CategoryId + " SubCategoriaId: " + file.Id;
+                            response.Message = "Este permiso ya se encuentra registrado. role: " + categoryRoleData.Role.RolName + ", categoría: " + categoryRoleData.Category.CategoryName + ", sub-categoría: " + categoryRoleData.SubCategory.CategoryName + ".";
                             response.Code = 400;
                             return response;
                         }
@@ -84,7 +88,7 @@ namespace SupportApi.Services.ServicesProcess.Categories
                         _context.CategoryRoleAccesses.Add(categoryRole);
                     }
                 }
-               await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync();
 
                 response.Message = "Se registró con éxito";
                 response.Code = 200;
@@ -92,7 +96,7 @@ namespace SupportApi.Services.ServicesProcess.Categories
             }
             catch (Exception ex)
             {
-                response.Message = "Error creando el ticket.";
+                response.Message = "Error creando el permiso.";
                 response.Code = 400;
                 _logger.LogError("Método: {MethodName} - Error creando el permiso para la categoria. Error: {exMessage}", nameof(CreateCategoryRole), ex.Message.ToString());
                 return response;
@@ -152,7 +156,7 @@ namespace SupportApi.Services.ServicesProcess.Categories
                                    from support.categories 
                                    c left join support.priorityLevel p on c.priorityId = p.id 
                                    left join support.categories parent on c.parentId = parent.id";
-                    cmd.CommandText = (query); 
+                    cmd.CommandText = (query);
                     cmd.CommandType = System.Data.CommandType.Text;
 
                     var categories = new List<DtoCategory>();
@@ -163,7 +167,7 @@ namespace SupportApi.Services.ServicesProcess.Categories
                         {
                             while (await reader.ReadAsync())
                             {
-                                var category = new DtoCategory() 
+                                var category = new DtoCategory()
                                 {
                                     Id = await reader.GetFieldValueAsync<int>(0),
                                     ParentId = await reader.IsDBNullAsync(1) ? (int?)null : await reader.GetFieldValueAsync<int>(1),
@@ -177,7 +181,7 @@ namespace SupportApi.Services.ServicesProcess.Categories
                                     UpdatedAt = await reader.IsDBNullAsync(9) ? (DateTime?)null : await reader.GetFieldValueAsync<DateTime>(9),
                                     UpdatedUser = await reader.IsDBNullAsync(10) ? null : await reader.GetFieldValueAsync<string>(10),
                                     PriorityName = await reader.IsDBNullAsync(11) ? null : await reader.GetFieldValueAsync<string>(11),
-                                    ParentName = await reader.IsDBNullAsync(12) ? null :  await reader.GetFieldValueAsync<string>(12),
+                                    ParentName = await reader.IsDBNullAsync(12) ? null : await reader.GetFieldValueAsync<string>(12),
 
                                 };
                                 categories.Add(category);
@@ -377,6 +381,6 @@ join support.categories cc on cr.subCategoryId = cc.id";
             }
 
         }
-    
+
     }
 }

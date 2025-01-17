@@ -139,7 +139,7 @@ public partial class SupportPilarhContext : DbContext
 
         modelBuilder.Entity<CategoryRoleAccess>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("PK_support.categoryRoleAccess");
+            entity.HasKey(e => e.Id).HasName("PK_categorySupportAccess");
 
             entity.ToTable("categoryRoleAccess", "support");
 
@@ -151,17 +151,17 @@ public partial class SupportPilarhContext : DbContext
             entity.HasOne(d => d.Category).WithMany(p => p.CategoryRoleAccessCategories)
                 .HasForeignKey(d => d.CategoryId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_support.categoryRoleAccess_categories");
+                .HasConstraintName("FK_categorySupportAccess_categories");
 
             entity.HasOne(d => d.Role).WithMany(p => p.CategoryRoleAccesses)
                 .HasForeignKey(d => d.RoleId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_support.categoryRoleAccess_roles");
+                .HasConstraintName("FK_categorySupportAccess_roles");
 
             entity.HasOne(d => d.SubCategory).WithMany(p => p.CategoryRoleAccessSubCategories)
                 .HasForeignKey(d => d.SubCategoryId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_support.categoryRoleAccess_subCategories");
+                .HasConstraintName("FK_categorySupportAccess_Subcategories");
         });
 
         modelBuilder.Entity<Function>(entity =>

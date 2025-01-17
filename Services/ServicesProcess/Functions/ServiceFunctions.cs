@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking.Internal;
 using SupportApi.Models;
@@ -99,7 +100,7 @@ namespace SupportApi.Services.ServicesProcess.Functions
                     message = "Error: " + ex.Message,
                     code = 400
                 };
-                _logger.LogError("Método: {MethodName} - Error modificando la función: {functionName} | Procesado por: {createdUser} - Error: {exMessage}", nameof(UpdateFunction), request.FunctionName, request?.CreatedUser,ex.Message.ToString());
+                _logger.LogError("Método: {MethodName} - Error modificando la función: {functionName} | Procesado por: {createdUser} - Error: {exMessage}", nameof(UpdateFunction), request.FunctionName, request?.CreatedUser, ex.Message.ToString());
                 return jsonReturn;
             }
         }
@@ -137,42 +138,45 @@ namespace SupportApi.Services.ServicesProcess.Functions
         }
         public async Task<ActionResult<dynamic>> CreateFunctionCategory(DtoFunctionCategory request)
         {
-            object jsonReturn;
-            var functionCategory = await _context.FunctionCategories.FirstOrDefaultAsync(c => c.FunctionId == request.FunctionId & c.CategoryId == request.CategoryId);
-            if (functionCategory != null)
-            {
-                jsonReturn = new
-                {
-                    message = "El registro ya existe con la misma función y la misma categoría.",
-                    code = 400
-                };
-                return jsonReturn;
-            }
+            var response = new CreateTicketResponseDto();
             try
             {
-                var item = new FunctionCategory
+                if (request.SubCategories != null)
                 {
-                    FunctionId = request.FunctionId,
-                    CategoryId = request.CategoryId,
-                    State = request.State,
-                    CreatedAt = DateTime.Now,
-                    CreatedUser = request.CreatedUser,
-                };
-                _context.FunctionCategories.Add(item);
-                _context.SaveChanges();
-                jsonReturn = new { message = "Se registró con éxito", code = 200 };
-                _logger.LogInformation("Informativo - Método: {MethodName} - Se creó con éxito la función con id: {functionId} y la categoría con id: {categoryId} | Procesado por: {createdUser}", nameof(CreateFunctionCategory), request?.FunctionId, request?.CategoryId, request?.CreatedUser);
-                return jsonReturn;
+                    foreach (var file in request.SubCategories)
+                    {
+                        var functionCategory = await _context.FunctionCategories
+                            .Include(c => c.Category)
+                            .Include(c => c.Function)
+                            .FirstOrDefaultAsync(c => c.FunctionId == request.FunctionId & c.CategoryId == file.Id);
+                        if (functionCategory != null)
+                        {
+                            response.Message = "Este registro ya existe con la misma función y la misma categoría. función: " + functionCategory.Function.FunctionName + ", categoría: " + functionCategory.Category.CategoryName + ".";
+                            response.Code = 400;
+                            return response;
+                        }
+                        var item = new FunctionCategory
+                        {
+                            FunctionId = request.FunctionId,
+                            CategoryId = file.Id,
+                            State = request.State,
+                            CreatedAt = DateTime.Now,
+                            CreatedUser = request.CreatedUser,
+                        };
+                        _context.FunctionCategories.Add(item);
+                    }
+                   await _context.SaveChangesAsync();
+                }
+                response.Message = "Se registró con éxito";
+                response.Code = 200;
+                return response;
             }
             catch (Exception ex)
             {
-                jsonReturn = new
-                {
-                    message = "Error: " + ex.Message,
-                    code = 400
-                };
-                _logger.LogError("Método: {MethodName} - Error creando la función con id: {functionId} y la categoría con id: {categoryId} | Procesado por: {createdUser} - Error: {exMessage}", nameof(CreateFunctionCategory), request.FunctionId, request.CategoryId , request?.CreatedUser,  ex.Message.ToString());
-                return jsonReturn;
+                response.Message = "Error creando la función.";
+                response.Code = 400;
+                _logger.LogError("Método: {MethodName} - Error creando la función con id: {functionId} y las categorías: {categoryId} | Procesado por: {createdUser} - Error: {exMessage}", nameof(CreateFunctionCategory), request.FunctionId, request.SubCategories, request?.CreatedUser, ex.Message.ToString());
+                return response;
             }
         }
         public async Task<ActionResult<dynamic>> UpdateFunctionCategory(DtoFunctionCategory request)
@@ -212,7 +216,6 @@ namespace SupportApi.Services.ServicesProcess.Functions
                     code = 400
                 };
                 _logger.LogError("Método: {MethodName} - Error modificando la función con id: {functionId} y la categoría con id: {categoryId} | Procesado por: {createdUser} | - Error: {exMessage}", nameof(UpdateFunctionCategory), request.FunctionId, request.CategoryId, request?.CreatedUser, ex.Message.ToString());
-
                 return jsonReturn;
             }
         }
@@ -221,6 +224,7 @@ namespace SupportApi.Services.ServicesProcess.Functions
             try
             {
                 var list = await _context.FunctionCategories
+                    .AsNoTracking()
                     .Where(c => c.FunctionId == id)
                     .Include(c => c.Function)
                         .ThenInclude(f => f.Parent)
@@ -228,6 +232,7 @@ namespace SupportApi.Services.ServicesProcess.Functions
                         .ThenInclude(f => f.Parent)
                     .ToListAsync();
                 return list;
+
             }
             catch (Exception ex)
             {

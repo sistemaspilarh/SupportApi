@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace SupportApi.Services.ProcessQueue
 {
-    public class QueuedHostedService : BackgroundService
+    public class QueuedHostedService : BackgroundService, IDisposable
     {
         private readonly IBackgroundProcess _taskQueue;
         private readonly ILogger<QueuedHostedService> _logger;

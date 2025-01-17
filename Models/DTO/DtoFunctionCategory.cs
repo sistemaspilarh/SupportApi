@@ -10,6 +10,6 @@
         public string CreatedUser {  get; set; } = string.Empty;
         public DateTime UpdatedAt { get; set; } = DateTime.MinValue;
         public string UpdateUser { get; set; } = string.Empty;
-
+        public List<SubCategories> SubCategories { get; set; } = new List<SubCategories>();
     }
 }

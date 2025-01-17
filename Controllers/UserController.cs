@@ -31,12 +31,12 @@ namespace SupportApi.Controllers
                 return BadRequest(jsonError);
             }
         }
-        [HttpGet("ValidateUser/{email}/{pass}/{pushToken}")]
-        public async Task<ActionResult<object>> ValidateUser(string email, string pass, string pushToken)
+        [HttpPost("ValidateUser")]
+        public async Task<ActionResult<object>> ValidateUser([FromBody] DtoValidateUserRequest request)
         {
             try
             {
-                return await _serviceProcessUsers.ValidateUser(email, pass, pushToken);
+                return await _serviceProcessUsers.ValidateUser(request);
             }
             catch (Exception ex)
             {

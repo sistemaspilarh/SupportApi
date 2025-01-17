@@ -92,6 +92,7 @@ namespace SupportApi.Services.ServicesProcess.Users
             pass += masterKey;
             try
             {
+                var urlLink = _context.Settings.Where(s => s.State == true).FirstOrDefault()?.UrlLink;
                 using (MD5 md5 = MD5.Create())
                 {
                     hash = Helpers.Helpers.GetMd5Hash(md5, pass);
@@ -127,6 +128,11 @@ namespace SupportApi.Services.ServicesProcess.Users
         <tr>
            <td>
             Tu contraseña temporal es la siguiente: {originalPass}
+            </td>
+        </tr>
+        <tr>
+           <td >
+            <a href='{urlLink}/supportList' style='color: #2980B9; text-decoration: none;'>Sistema de Soporte Pilarh</a>
             </td>
         </tr>
     </table>
@@ -290,19 +296,19 @@ namespace SupportApi.Services.ServicesProcess.Users
                 return response;
             }
         }
-        public async Task<ActionResult<object>> ValidateUser(string email, string pass, string pushToken)
+        public async Task<ActionResult<object>> ValidateUser(DtoValidateUserRequest request)
         {
             var response = new CreateTicketResponseDto();
             string hash = string.Empty;
-            pass += masterKey;
+            request.Password += masterKey;
             using (MD5 md5 = MD5.Create())
             {
-                hash = Helpers.Helpers.GetMd5Hash(md5, pass);
+                hash = Helpers.Helpers.GetMd5Hash(md5, request.Password);
             }
-            string token = Helpers.Helpers.TokenHandler.GenerateToken(email, masterKey);
+            string token = Helpers.Helpers.TokenHandler.GenerateToken(request.Email, masterKey);
             var urlLink = _context.Settings.Where(s => s.State == true).FirstOrDefault()?.UrlLink;
             var user = await (from u in _context.Users
-                              where u.Email == email && u.Hash == hash
+                              where u.Email == request.Email && u.Hash == hash
                               select new
                               {
                                   id = u.Id,
@@ -318,20 +324,20 @@ namespace SupportApi.Services.ServicesProcess.Users
                               }).FirstOrDefaultAsync();
             if (user != null)
             {
-                if (pushToken != "web")
+                if (request.PushToken != "web")
                 {
-                    var UserDevice = await _context.UserDevices.Where(p => p.Email == email).FirstOrDefaultAsync();
+                    var UserDevice = await _context.UserDevices.Where(p => p.Email == request.Email).FirstOrDefaultAsync();
                     if (UserDevice != null)
                     {
-                        UserDevice.DeviceToken = pushToken;
+                        UserDevice.DeviceToken = request.PushToken;
                         await _context.SaveChangesAsync();
                     }
                     else
                     {
                         var file = new UserDevice
                         {
-                            Email = email,
-                            DeviceToken = pushToken,
+                            Email = request.Email,
+                            DeviceToken = request.PushToken,
                         };
                         _context.UserDevices.Add(file);
                         await _context.SaveChangesAsync();
@@ -343,7 +349,7 @@ namespace SupportApi.Services.ServicesProcess.Users
             {
                 response.Message = "Credenciales no válidas.";
                 response.Code = 400;
-                _logger.LogError("Informativo - Método: {MethodName} - Error validando el login del usuario con email: {email}", nameof(ValidateUser), email);
+                _logger.LogError("Informativo - Método: {MethodName} - Error validando el login del usuario con email: {email}", nameof(ValidateUser), request.Email);
                 return response;
             }
         }
@@ -587,11 +593,6 @@ namespace SupportApi.Services.ServicesProcess.Users
         <tr>
             <td>
                Hola {user.FirstName} {user.LastName}, para restablecer tu contraseña haz clic en el siguiente enlace: 
-            </td>
-        </tr>
-        <tr>
-           <td>
-            {urlLink}/ChangePass/?token={token}
             </td>
         </tr>
         <tr>
