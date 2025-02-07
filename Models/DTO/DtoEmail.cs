@@ -7,6 +7,11 @@
         public string Body { get; set; } = string.Empty;
         public List<EmailAttachment> Attachments { get; set; } = new List<EmailAttachment>();
     }
+    public class ContactList
+    {
+        public string Email { get; set; } = string.Empty;
+        public string CellPhone {  get; set; } = string.Empty; 
+    }
     public class EmailAttachment
     {
         public string FileName { get; set; } = string.Empty;

@@ -14,7 +14,6 @@ namespace SupportApi.Services.EmailService
         private readonly IConfiguration _config;
         private readonly HttpClient _httpClient;
         private readonly SupportPilarhContext _context;
-
         public EmailService(SupportPilarhContext context, IConfiguration config, HttpClient httpClient)
         {
             _context = context;
@@ -78,9 +77,65 @@ namespace SupportApi.Services.EmailService
                 email.Body = bodyBuilder.ToMessageBody();
 
                 using var smtp = new SmtpClient();
+                smtp.Timeout = 30000;
                 await smtp.ConnectAsync(_config.GetSection("EmailHost").Value, 26, SecureSocketOptions.StartTls);
                 await smtp.AuthenticateAsync(_config.GetSection("EmailUsername").Value, _config.GetSection("EmailPassword").Value);
                 await smtp.SendAsync(email);
+                await smtp.DisconnectAsync(true);
+
+                jsonReturn = new { message = "Se envió con éxito", code = 200 };
+                return jsonReturn;
+            }
+            catch (Exception ex)
+            {
+                jsonReturn = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                return jsonReturn;
+            }
+        }
+        public async Task<ActionResult<object>> SendEmailAList(DtoEmail request, List<ContactList> contactList)
+        {
+            object jsonReturn;
+            try
+            {
+                using var smtp = new SmtpClient();
+                smtp.Timeout = 30000;
+                await smtp.ConnectAsync(_config.GetSection("EmailHost").Value, 26, SecureSocketOptions.StartTls);
+                await smtp.AuthenticateAsync(_config.GetSection("EmailUsername").Value, _config.GetSection("EmailPassword").Value);
+
+                foreach (var contact in contactList)
+                {
+                    try
+                    {
+                        var email = new MimeMessage();
+                        email.From.Add(MailboxAddress.Parse(_config.GetSection("EmailUsername").Value));
+                        email.To.Add(MailboxAddress.Parse(contact.Email));
+                        email.Subject = request.Subject;
+
+                        var bodyBuilder = new BodyBuilder
+                        {
+                            HtmlBody = request.Body
+                        };
+                        // Adjuntar archivos si existen
+                        if (request.Attachments != null)
+                        {
+                            foreach (var attachment in request.Attachments)
+                            {
+                                bodyBuilder.Attachments.Add(attachment.FileName, attachment.FileData, ContentType.Parse(attachment.ContentType));
+                            }
+                        }
+                        email.Body = bodyBuilder.ToMessageBody();
+                        await smtp.SendAsync(email);
+                    }
+                    catch (Exception ex)
+                    {
+                        throw;
+                    }
+                }
+               
                 await smtp.DisconnectAsync(true);
 
                 jsonReturn = new { message = "Se envió con éxito", code = 200 };
@@ -129,7 +184,7 @@ namespace SupportApi.Services.EmailService
             }
             try
             {
-                await Task.WhenAll(tasks); 
+                await Task.WhenAll(tasks);
                 return true;
             }
             catch (Exception ex)

@@ -152,6 +152,12 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                           .Select(u => new { u.Email, u.CellPhone })
                           .Distinct()
                           .ToList();
+                var emailRequest = uniqueContacts
+                     .Select(c => new ContactList
+                     {
+                         Email = c.Email,
+                         CellPhone = c.CellPhone,
+                     }).ToList(); 
                 string cuerpoTxt = $@"
 <html>
 <body>
@@ -246,13 +252,11 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                         {
                             await _emailService.SendNotificationAsync(deviceToken?.DeviceToken ?? "", "Nueva solicitud de soporte", pushMsg);
                         }
-
-
-                        _taskQueue.EnqueueTask(async token =>
-                        {
-                            await SendEmail(request, item.Email, cuerpoTxt, "Nueva solicitud de soporte");
-                        });
                     }
+                    _taskQueue.EnqueueTask(async token =>
+                    {
+                        await SendEmailAList(request, "", cuerpoTxt, "Nueva solicitud de soporte", emailRequest);
+                    });
                     await transaction.CommitAsync();
                     // Respuesta exitosa
                     response.Message = "Se registró con éxito";
@@ -274,7 +278,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 await transaction.RollbackAsync();
                 response.Message = "Error creando el ticket.";
                 response.Code = 400;
-                _logger.LogError("Método: {MethodName} - Error creando el ticket. Error: {exMessage}", nameof(CreateTicket), ex.Message.ToString());
+                _logger.LogError("Método: {MethodName} - Error creando el ticket. Error: {exMessage}", nameof(CreateTicket),  ex.InnerException?.ToString());
                 return response;
             }
         }
@@ -718,7 +722,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                         if (request?.StatusId == 2 && previousStatudId == 2)
                         {
                             var userAttend = await _context.TicketAssigments
-                                .Where(ta => ta.UserId != null & ta.TicketId == ticket.Id )
+                                .Where(ta => ta.UserId != null & ta.TicketId == ticket.Id)
                                 .Include(ta => ta.Ticket)
                                 .Include(ta => ta.User).FirstOrDefaultAsync();
                             if (user?.Email == request?.ProcessedBy)
@@ -770,7 +774,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 await transaction.RollbackAsync();
                 response.Message = "Error creando el ticket";
                 response.Code = 400;
-                _logger.LogError("Método: {MethodName} - Error procesando el ticket - ID del ticket: {idTicket} - Error: {exMessage}", nameof(ProcessTicket), request.TicketId, ex.Message.ToString());
+                _logger.LogError("Método: {MethodName} - Error procesando el ticket - ID del ticket: {idTicket} - Error: {exMessage}", nameof(ProcessTicket), request.TicketId, ex.InnerException?.ToString());
                 return response;
             }
         }
@@ -942,7 +946,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
             {
                 response.Message = "Error cerrando el ticket";
                 response.Code = 400;
-                _logger.LogError("Método: {MethodName} - Error cerrando el ticket - ID del ticket: {idTicket} - Error: {exMessage}", nameof(CloseTicket), request.TicketId, ex.Message.ToString());
+                _logger.LogError("Método: {MethodName} - Error cerrando el ticket - ID del ticket: {idTicket} - Error: {exMessage}", nameof(CloseTicket), request.TicketId, ex.InnerException?.ToString());
                 return response;
             }
 
@@ -1897,6 +1901,31 @@ group by u.id, u.email";
                     }).ToList()
                 };
                 await _emailService.SendEmailAttachments(dtoEmail);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Método: {MethodName} - Error enviando correo a la direccion {email} - Error: {exMessage}", nameof(SendEmail), email, ex.Message.ToString());
+                throw;
+            }
+
+        }
+        private async Task SendEmailAList(DtoTicket request, string email, string cuerpoTxt, string subject, List<ContactList> contactLists)
+        {
+            try
+            {
+                var dtoEmail = new DtoEmail
+                {
+                    To = email.Trim(),
+                    Subject = subject,
+                    Body = cuerpoTxt,
+                    Attachments = request.Attachments.Select(a => new EmailAttachment
+                    {
+                        FileName = a.FileName,
+                        FileData = a.FileData,
+                        ContentType = a.ContentType
+                    }).ToList()
+                };
+                await _emailService.SendEmailAList(dtoEmail, contactLists);
             }
             catch (Exception ex)
             {

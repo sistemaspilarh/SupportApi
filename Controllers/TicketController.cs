@@ -18,7 +18,6 @@ namespace SupportApi.Controllers
 
         [HttpPost("CreateTicket")]
         [Authorize]
-
         public async Task<ActionResult<object>> CreateTicket([FromBody] DtoTicket request)
         {
             try

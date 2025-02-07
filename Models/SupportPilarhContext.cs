@@ -55,8 +55,8 @@ public partial class SupportPilarhContext : DbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
-
     }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Branch>(entity =>
@@ -312,9 +312,7 @@ public partial class SupportPilarhContext : DbContext
                 .HasColumnType("datetime")
                 .HasColumnName("createdAt");
             entity.Property(e => e.CreatedUser).HasColumnName("createdUser");
-            entity.Property(e => e.Description)
-                .HasMaxLength(600)
-                .HasColumnName("description");
+            entity.Property(e => e.Description).HasColumnName("description");
             entity.Property(e => e.IsCreatedByUser).HasColumnName("isCreatedByUser");
             entity.Property(e => e.StatusId).HasColumnName("statusID");
             entity.Property(e => e.Title)
