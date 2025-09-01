@@ -1,11 +1,1 @@
-{
-  "Version": 1,
-  "Hash": "gXTy/9PUOX/8yY60a4carEfjyjX/eGds6wbhsQRy6O8=",
-  "Source": "SupportApi",
-  "BasePath": "_content/SupportApi",
-  "Mode": "Default",
-  "ManifestType": "Build",
-  "ReferencedProjectsConfiguration": [],
-  "DiscoveryPatterns": [],
-  "Assets": []
-}
+{"Version":1,"Hash":"iF/P4rgOG2yCi37cJ50qCUU7u8Ie6nnKd7wnE03YvxU=","Source":"SupportApi","BasePath":"_content/SupportApi","Mode":"Default","ManifestType":"Build","ReferencedProjectsConfiguration":[],"DiscoveryPatterns":[],"Assets":[],"Endpoints":[]}

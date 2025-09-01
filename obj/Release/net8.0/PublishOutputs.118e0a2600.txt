@@ -45,7 +45,6 @@ C:\Sources\repos\SupportApi\obj\Release\net8.0\PubTmp\Out\Swashbuckle.AspNetCore
 C:\Sources\repos\SupportApi\obj\Release\net8.0\PubTmp\Out\System.ClientModel.dll
 C:\Sources\repos\SupportApi\obj\Release\net8.0\PubTmp\Out\System.Configuration.ConfigurationManager.dll
 C:\Sources\repos\SupportApi\obj\Release\net8.0\PubTmp\Out\System.Drawing.Common.dll
-C:\Sources\repos\SupportApi\obj\Release\net8.0\PubTmp\Out\System.Formats.Asn1.dll
 C:\Sources\repos\SupportApi\obj\Release\net8.0\PubTmp\Out\System.IdentityModel.Tokens.Jwt.dll
 C:\Sources\repos\SupportApi\obj\Release\net8.0\PubTmp\Out\System.Memory.Data.dll
 C:\Sources\repos\SupportApi\obj\Release\net8.0\PubTmp\Out\System.Runtime.Caching.dll

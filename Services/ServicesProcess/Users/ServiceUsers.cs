@@ -305,7 +305,7 @@ namespace SupportApi.Services.ServicesProcess.Users
             {
                 hash = Helpers.Helpers.GetMd5Hash(md5, request.Password);
             }
-            string token = Helpers.Helpers.TokenHandler.GenerateToken(request.Email, masterKey);
+            string token = Helpers.Helpers.TokenHandler.GenerateToken(request.Email, masterKey, request.PushToken);
             var urlLink = _context.Settings.Where(s => s.State == true).FirstOrDefault()?.UrlLink;
             var user = await (from u in _context.Users
                               where u.Email == request.Email && u.Hash == hash
@@ -584,7 +584,7 @@ namespace SupportApi.Services.ServicesProcess.Users
                     if (request.FromUser == false)
                     {
                         //le genero un token al usuario para enviarla en el enlace que le llega al correo
-                        var token = Helpers.Helpers.TokenHandler.GenerateToken(request.Email, masterKey);
+                        var token = Helpers.Helpers.TokenHandler.GenerateToken(request.Email, masterKey, "web");
                         string cuerpoTxt = $@"
 <html>
 <body>
@@ -897,7 +897,7 @@ namespace SupportApi.Services.ServicesProcess.Users
                             var dueDate = OTPFile.DueDate;
                             if (DateTime.Now <= dueDate)
                             {
-                                string token = Helpers.Helpers.TokenHandler.GenerateToken(email, masterKey);
+                                string token = Helpers.Helpers.TokenHandler.GenerateToken(email, masterKey, "movil");
 
                                 response.Code = 200;
                                 response.Message = "OK";

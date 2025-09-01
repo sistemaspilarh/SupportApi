@@ -145,11 +145,6 @@ C:\Sources\repos\SupportApi\obj\Debug\net8.0\SupportApi.MvcApplicationPartsAssem
 C:\Sources\repos\SupportApi\obj\Debug\net8.0\SupportApi.sourcelink.json
 C:\Sources\repos\SupportApi\obj\Debug\net8.0\staticwebassets.build.json
 C:\Sources\repos\SupportApi\obj\Debug\net8.0\staticwebassets.development.json
-C:\Sources\repos\SupportApi\obj\Debug\net8.0\staticwebassets\msbuild.SupportApi.Microsoft.AspNetCore.StaticWebAssets.props
-C:\Sources\repos\SupportApi\obj\Debug\net8.0\staticwebassets\msbuild.build.SupportApi.props
-C:\Sources\repos\SupportApi\obj\Debug\net8.0\staticwebassets\msbuild.buildMultiTargeting.SupportApi.props
-C:\Sources\repos\SupportApi\obj\Debug\net8.0\staticwebassets\msbuild.buildTransitive.SupportApi.props
-C:\Sources\repos\SupportApi\obj\Debug\net8.0\staticwebassets.pack.json
 C:\Sources\repos\SupportApi\obj\Debug\net8.0\scopedcss\bundle\SupportApi.styles.css
 C:\Sources\repos\SupportApi\obj\Debug\net8.0\SupportApi.csproj.Up2Date
 C:\Sources\repos\SupportApi\obj\Debug\net8.0\SupportApi.dll
@@ -168,4 +163,11 @@ C:\Sources\repos\SupportApi\bin\Debug\net8.0\Serilog.Sinks.Debug.dll
 C:\Sources\repos\SupportApi\bin\Debug\net8.0\Serilog.Sinks.File.dll
 C:\Sources\repos\SupportApi\bin\Debug\net8.0\Serilog.Sinks.MSSqlServer.dll
 C:\Sources\repos\SupportApi\bin\Debug\net8.0\System.ClientModel.dll
-C:\Sources\repos\SupportApi\bin\Debug\net8.0\System.Formats.Asn1.dll
+C:\Sources\repos\SupportApi\bin\Debug\net8.0\SupportApi.staticwebassets.endpoints.json
+C:\Sources\repos\SupportApi\obj\Debug\net8.0\rpswa.dswa.cache.json
+C:\Sources\repos\SupportApi\obj\Debug\net8.0\rjimswa.dswa.cache.json
+C:\Sources\repos\SupportApi\obj\Debug\net8.0\rjsmrazor.dswa.cache.json
+C:\Sources\repos\SupportApi\obj\Debug\net8.0\rjsmcshtml.dswa.cache.json
+C:\Sources\repos\SupportApi\obj\Debug\net8.0\staticwebassets.build.json.cache
+C:\Sources\repos\SupportApi\obj\Debug\net8.0\staticwebassets.build.endpoints.json
+C:\Sources\repos\SupportApi\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt

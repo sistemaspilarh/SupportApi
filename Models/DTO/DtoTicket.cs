@@ -49,6 +49,7 @@ namespace SupportApi.Models.DTO
         public string ComentSolution { get; set; } = string.Empty;
         public DateTime ProcessedAt { get; set; } = DateTime.MinValue;
         public string ProcessedBy { get; set; } = string.Empty;
+        public bool IsAssign {  get; set; } = false;
         public List<TicketAttachments> Attachments { get; set; } = new List<TicketAttachments>();
         public List<TicketAttachments> AttachmentsTechSolution { get; set; } = new List<TicketAttachments>();
     }

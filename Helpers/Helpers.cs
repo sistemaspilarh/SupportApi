@@ -62,7 +62,7 @@ namespace SupportApi.Helpers
         }
         public static class TokenHandler
         {
-            public static string GenerateToken(string email, string masterKey)
+            public static string GenerateToken(string email, string masterKey, string pushToken)
             {
                 var keyBytes = Encoding.ASCII.GetBytes(masterKey);
                 var claims = new ClaimsIdentity();
@@ -73,7 +73,8 @@ namespace SupportApi.Helpers
                     [
                         new Claim("email", email.ToString())
                     ]),
-                    Expires = DateTime.UtcNow.AddHours(12),
+
+                    Expires = pushToken == "web" ? DateTime.Now.AddHours(12) : DateTime.Now.AddYears(2),
                     SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(keyBytes), SecurityAlgorithms.HmacSha256Signature)
                 };
                 var tokenHandler = new JwtSecurityTokenHandler();

@@ -13,6 +13,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
         Task<ActionResult<object>> CreateManualTicket(DtoManualTicket request);
         Task<IEnumerable<dynamic>> GetTicketsList(int userId);
         Task<IEnumerable<dynamic>> GetTickestListAll();
+        Task<IEnumerable<object>> GetTicketListFilter(string? filter);
         Task<IEnumerable<dynamic>> GetUserListAdmin(int idCat);
         Task<IEnumerable<dynamic>> GetTicketHistory(int idTicket);
         Task<TicketAttachments> GetFileById(int id);

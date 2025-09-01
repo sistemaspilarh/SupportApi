@@ -1,22 +1,24 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi.Models;
-using SupportApi.Models;
-using SupportApi.Services.EmailService;
-using SupportApi.Services.ServicesProcess.Users;
-using SupportApi.Services.ServicesProcess.Categories;
-using SupportApi.Services.ServicesProcess.Functions;
-using SupportApi.Services.ServicesProcess.Branches;
-using SupportApi.Services.ServicesProcess.Tickets;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using System.Text;
-using SupportApi.Services.SmsService;
-using SupportApi.Services.ProcessQueue;
+using Microsoft.OpenApi.Models;
 using Serilog;
 using Serilog.Events;
-using Serilog.Sinks.MSSqlServer;
 using Serilog.Filters;
+using Serilog.Sinks.MSSqlServer;
+using SupportApi.Models;
+using SupportApi.Models.ActivosFijos;
+using SupportApi.Services.EmailService;
+using SupportApi.Services.ProcessQueue;
+using SupportApi.Services.ServicesProcess.ActivosFijos;
+using SupportApi.Services.ServicesProcess.Branches;
+using SupportApi.Services.ServicesProcess.Categories;
+using SupportApi.Services.ServicesProcess.Functions;
 using SupportApi.Services.ServicesProcess.Reports;
+using SupportApi.Services.ServicesProcess.Tickets;
+using SupportApi.Services.ServicesProcess.Users;
+using SupportApi.Services.SmsService;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 // Configurar Serilog
@@ -44,6 +46,10 @@ builder.Host.UseSerilog();
 builder.Services.AddDbContext<SupportPilarhContext>(options =>
 {
     options.UseSqlServer(builder.Configuration.GetConnectionString("cadenaSQL"));
+});
+builder.Services.AddDbContext<ActivosFijosContext>(options =>
+{
+    options.UseSqlServer(builder.Configuration.GetConnectionString("cadenaSQLFBS"));
 });
 builder.Configuration.AddJsonFile("appsettings.json");
 var masterKey = builder.Configuration["settings:masterKey"];
@@ -75,6 +81,8 @@ builder.Services.AddScoped<ISmsService, SmsService>();
 builder.Services.AddSingleton<IBackgroundProcess, BackgroundProcess>();
 builder.Services.AddHostedService<QueuedHostedService>();
 builder.Services.AddScoped<IServiceReports, ServiceReports>();
+//Activos fijos
+builder.Services.AddScoped<IActivosFijos, ActivosFijos>();
 builder.Services.AddControllers().AddJsonOptions(option =>
 {
     option.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;

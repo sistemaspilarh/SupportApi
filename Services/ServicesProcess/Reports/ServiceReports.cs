@@ -9,7 +9,6 @@ namespace SupportApi.Services.ServicesProcess.Reports
         private readonly SupportPilarhContext _context = context;
         private readonly ILogger<ServiceTickets> _logger = logger;
 
-
         public async Task<IEnumerable<dynamic>> GetTicketsByState()
         {
             try

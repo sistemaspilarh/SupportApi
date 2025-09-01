@@ -27,4 +27,8 @@
     <ProjectReference Include="..\SmsTigo\sdk\SMSApi\SMSApi.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Models\ActivosFijos\" />
+  </ItemGroup>
+
 </Project>

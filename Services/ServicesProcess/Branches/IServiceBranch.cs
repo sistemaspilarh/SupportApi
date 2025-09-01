@@ -8,5 +8,6 @@ namespace SupportApi.Services.ServicesProcess.Branches
         Task<ActionResult<object>> CreateBranch(DtoBranch request); 
         Task<ActionResult<object>> UpdateBranch(DtoBranch request);
         Task<IEnumerable<dynamic>> GetBranchList(int? branchId = null);
+
     }
 }

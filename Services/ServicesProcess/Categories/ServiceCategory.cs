@@ -110,7 +110,7 @@ namespace SupportApi.Services.ServicesProcess.Categories
             {
                 jsonReturn = new
                 {
-                    message = "La categoría ya esta registrado en el sistema.",
+                    message = "La categoría ya esta registrada en el sistema.",
                     code = 400
                 };
                 return jsonReturn;

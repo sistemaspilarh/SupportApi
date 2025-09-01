@@ -176,6 +176,27 @@ namespace SupportApi.Controllers
             }
         }
 
+        [HttpGet("GetTicketListFilter")]
+        [Authorize]
+        public async Task<IActionResult> GetTicketListFilter(string? filter)
+        {
+            try
+            {
+                var tickets = await _serviceTicket.GetTicketListFilter(filter);
+                return Ok(tickets);
+            }
+            catch (Exception ex)
+            {
+                var errorResponse = new
+                {
+                    message = "Error: " + ex.Message,
+                    code = 400
+                };
+                var jsonError = JsonConvert.SerializeObject(errorResponse);
+                return BadRequest(jsonError);
+            }
+        }
+
         [HttpGet("GetUserListAdmin/{idCat}")]
         [Authorize]
         public async Task<IActionResult> GetUserListAdmin(int idCat)

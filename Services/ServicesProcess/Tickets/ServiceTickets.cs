@@ -157,7 +157,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                      {
                          Email = c.Email,
                          CellPhone = c.CellPhone,
-                     }).ToList(); 
+                     }).ToList();
                 string cuerpoTxt = $@"
 <html>
 <body>
@@ -278,7 +278,7 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 await transaction.RollbackAsync();
                 response.Message = "Error creando el ticket.";
                 response.Code = 400;
-                _logger.LogError("Método: {MethodName} - Error creando el ticket. Error: {exMessage}", nameof(CreateTicket),  ex.InnerException?.ToString());
+                _logger.LogError("Método: {MethodName} - Error creando el ticket. Error: {exMessage}", nameof(CreateTicket), ex.InnerException?.ToString());
                 return response;
             }
         }
@@ -303,6 +303,16 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 int? previousStatudId = ticket.StatusId;
                 var previousStatus = await _context.Statuses.FirstOrDefaultAsync(s => s.Id == previousStatudId);
                 var newStatus = await _context.Statuses.FirstOrDefaultAsync(s => s.Id == request.StatusId);
+
+                var ticketAssigement = await _context.TicketAssigments.FirstOrDefaultAsync(ta => ta.TicketId == request.TicketId);
+
+                if (request.StatusId == 2 && ticketAssigement != null && request.IsAssign)
+                {
+                    await transaction.RollbackAsync();
+                    response.Message = "El ticket ya esta siendo atendido por otra persona";
+                    response.Code = 400;
+                    return response;
+                }
 
                 //Actualizar al nuevo estado
                 ticket.StatusId = request.StatusId;
@@ -329,16 +339,27 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                 // sea diferente de atendido con esto se que el ticket no estaba asignado y lo asigno
                 if (request.StatusId == 2 && previousStatudId == 1)
                 {
-                    var ticketAssigment = new TicketAssigment
+
+                    if (ticketAssigement == null)
                     {
-                        TicketId = request.TicketId,
-                        UserId = userAssigned?.Id,
-                        State = true,
-                        CreatedAt = DateTime.Now,
-                        CreatedUser = request.ProcessedBy
-                    };
-                    _context.TicketAssigments.Add(ticketAssigment);
-                    await _context.SaveChangesAsync();
+                        var ticketAssigment = new TicketAssigment
+                        {
+                            TicketId = request.TicketId,
+                            UserId = userAssigned?.Id,
+                            State = true,
+                            CreatedAt = DateTime.Now,
+                            CreatedUser = request.ProcessedBy
+                        };
+                        _context.TicketAssigments.Add(ticketAssigment);
+                        await _context.SaveChangesAsync();
+                    }
+                    else
+                    {
+                        await transaction.RollbackAsync();
+                        response.Message = "El ticket ya esta siendo atendido por otra persona";
+                        response.Code = 400;
+                        return response;
+                    }
                 }
 
                 //valido que el estado previo sea igual a atendido y ademas el estado que recibo sea tambien igual a atendido
@@ -1299,6 +1320,11 @@ namespace SupportApi.Services.ServicesProcess.Tickets
         </tr>
         <tr>
             <td >
+              <b>Respuesta:</b> {request.UserResponse ?? ""}
+            </td>
+        </tr>
+        <tr>
+            <td >
               <b>Fecha y hora:</b> {DateTime.Now}
             </td>
         </tr>
@@ -1500,6 +1526,76 @@ namespace SupportApi.Services.ServicesProcess.Tickets
                            };
                 var fLista = await list.ToListAsync();
                 return fLista;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Método: {MethodName} - Error obteniendo lista de tickets - Error: {exMessage}", nameof(GetTickestListAll), ex.Message.ToString());
+                throw;
+            }
+        }
+        public async Task<IEnumerable<object>> GetTicketListFilter(string? filter)
+        {
+            try
+            {
+                var hasFilter = !string.IsNullOrWhiteSpace(filter);
+                var f = hasFilter ? filter!.Trim() : null;
+
+                var q = _context.Tickets
+                    .AsNoTracking()
+                    .Select(t => new
+                    {
+                        t.Id,
+                        t.CreatedAt,
+                        t.Title,
+                        t.Description,
+                        t.Category.CategoryName,
+                        idCat = t.Category.Id,
+                        ParentCategory = t.Category.Parent.CategoryName,
+                        t.Status.StatusName,
+                        StatusId = t.Status.Id,
+                        t.Status.Orden,
+                        t.CreatedUserNavigation.Branch.BranchName,
+                        t.CreatedUserNavigation.FirstName,
+                        t.CreatedUserNavigation.LastName,
+                        t.CreatedUserNavigation.UserName,
+                        t.CreatedUserNavigation.Email,
+                        assignedUser = t.TicketAssigments
+                                   .Select(a => a.User.Email)
+                                   .Distinct()
+                                   .ToList(),
+                        Attachments = t.TicketAttachments
+                               .Select(ta => new
+                               {
+                                   ta.Id,
+                                   ta.FileName,
+                                   ta.ContentType
+                               })
+                               .ToList()
+                    });
+                if (hasFilter)
+                {
+                    q = q.Where(x =>
+                                    EF.Functions.Like(x.Title, $"%{f}%") ||
+                EF.Functions.Like(x.Description, $"%{f}%") ||
+                EF.Functions.Like(x.CategoryName, $"%{f}%") ||
+                EF.Functions.Like(x.ParentCategory, $"%{f}%") ||
+                EF.Functions.Like(x.StatusName, $"%{f}%") ||
+                EF.Functions.Like(x.BranchName, $"%{f}%") ||
+                EF.Functions.Like(x.FirstName, $"%{f}%") ||
+                EF.Functions.Like(x.LastName, $"%{f}%") ||
+                EF.Functions.Like(x.UserName, $"%{f}%") ||
+                EF.Functions.Like(x.Email, $"%{f}%") ||
+                x.assignedUser.Any(u => EF.Functions.Like(u, $"%{f}%"))
+                    );
+                }
+
+                var result = await q
+                    .OrderByDescending(x => x.CreatedAt)
+                    .Take(50)
+                    .ToListAsync();
+
+                return result;
+
             }
             catch (Exception ex)
             {
