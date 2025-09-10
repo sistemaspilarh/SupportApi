@@ -3,12 +3,12 @@
   "WorkspaceRootPath": "C:\\Sources\\repos\\SupportApi\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\controllers\\usercontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:controllers\\usercontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\servicesprocess\\activosfijos\\activosfijos.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\servicesprocess\\activosfijos\\activosfijos.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\servicesprocess\\tickets\\servicetickets.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\servicesprocess\\tickets\\servicetickets.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|c:\\sources\\repos\\supportapi\\services\\emailservice\\emailservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3042FA19-467C-485A-BA44-D3CAC9B6B279}|SupportApi.csproj|solutionrelative:services\\emailservice\\emailservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -18,7 +18,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": -1,
+          "SelectedChildIndex": 10,
           "Children": [
             {
               "$type": "Bookmark",
@@ -59,73 +59,31 @@
             {
               "$type": "Bookmark",
               "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "Orientation": 0,
-      "VerticalTabListWidth": 256,
-      "FloatingWindowState": {
-        "Id": "1a95db68-31b3-4e9e-9ac4-0a78958d20ec",
-        "Display": 2,
-        "X": 234,
-        "Y": 215,
-        "Width": 2168,
-        "Height": 1010,
-        "WindowState": 2
-      },
-      "DocumentGroups": [
-        {
-          "DockedWidth": 200,
-          "SelectedChildIndex": 0,
-          "Children": [
-            {
-              "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "ServiceTickets.cs",
-              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Tickets\\ServiceTickets.cs",
-              "RelativeDocumentMoniker": "Services\\ServicesProcess\\Tickets\\ServiceTickets.cs",
-              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\Tickets\\ServiceTickets.cs",
-              "RelativeToolTip": "Services\\ServicesProcess\\Tickets\\ServiceTickets.cs",
-              "ViewState": "AgIAAAwBAAAAAAAAAAAvwBgBAAAKAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-02-07T17:57:08.55Z",
-              "EditorCaption": ""
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "Orientation": 0,
-      "VerticalTabListWidth": 256,
-      "FloatingWindowState": {
-        "Id": "29bf22da-2f00-42fd-b1bc-85bd3be294e2",
-        "Display": 1,
-        "X": 420,
-        "Y": 103,
-        "Width": 2168,
-        "Height": 1010,
-        "WindowState": 2
-      },
-      "DocumentGroups": [
-        {
-          "DockedWidth": 200,
-          "SelectedChildIndex": 0,
-          "Children": [
+            },
             {
               "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "UserController.cs",
-              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Controllers\\UserController.cs",
-              "RelativeDocumentMoniker": "Controllers\\UserController.cs",
-              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Controllers\\UserController.cs",
-              "RelativeToolTip": "Controllers\\UserController.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAACoAAAAAAAAAAAAAAA==",
+              "Title": "ActivosFijos.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\ActivosFijos\\ActivosFijos.cs",
+              "RelativeDocumentMoniker": "Services\\ServicesProcess\\ActivosFijos\\ActivosFijos.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\ServicesProcess\\ActivosFijos\\ActivosFijos.cs",
+              "RelativeToolTip": "Services\\ServicesProcess\\ActivosFijos\\ActivosFijos.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA8AAAAfAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-01-30T21:00:17.357Z",
+              "WhenOpened": "2025-09-09T17:43:27.944Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "EmailService.cs",
+              "DocumentMoniker": "C:\\Sources\\repos\\SupportApi\\Services\\EmailService\\EmailService.cs",
+              "RelativeDocumentMoniker": "Services\\EmailService\\EmailService.cs",
+              "ToolTip": "C:\\Sources\\repos\\SupportApi\\Services\\EmailService\\EmailService.cs",
+              "RelativeToolTip": "Services\\EmailService\\EmailService.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAqAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-09-02T17:43:50.21Z",
               "EditorCaption": ""
             }
           ]
